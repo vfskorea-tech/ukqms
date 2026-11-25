@@ -345,6 +345,35 @@ kbd{display:none;font:700 14px var(--font);padding:2px 7px;border-radius:6px;bac
     b.appendChild(h('span', null, t('status_' + v.status) + (v.status === 'CALLED' && v.assignedCounter ? ' · ' + (COUNTER_NAMES[v.assignedCounter] || ('C' + v.assignedCounter)) : '')));
     cs.appendChild(b);
     if (v.online === false && (v.status === 'WAITING' || v.status === 'RETURNED' || v.status === 'HELD')) cs.appendChild(h('span', 'badge off', t('offline')));
+    if (v.checklist && Object.keys(v.checklist).length > 0) {
+      var cl = v.checklist;
+      var checkedCount = 0;
+      var total = 0;
+      var checkedItems = [];
+      var labelMap = { reservation_check: t('reservation_check'), checklist: t('checklist'), additional_docs: t('additional_docs'), extra_service: t('extra_service') };
+      for (var k in cl) {
+        var cv = cl[k];
+        var isObj = typeof cv === 'object' && cv !== null;
+        var checked = isObj ? cv.checked : Boolean(cv);
+        total++;
+        if (checked) {
+          checkedCount++;
+          var label = labelMap[k] || k;
+          checkedItems.push(label);
+        }
+      }
+      if (total > 0) {
+        var clBox = h('div', 'checklist-summary');
+        if (checkedCount > 0 && checkedItems.length > 0) {
+          clBox.textContent = checkedCount + '/' + total + ' · ' + checkedItems.join(', ');
+        } else if (checkedCount > 0) {
+          clBox.textContent = checkedCount + '/' + total;
+        } else {
+          clBox.textContent = t('no_check') + ' (' + total + ')';
+        }
+        cs.appendChild(clBox);
+      }
+    }
     row.appendChild(cs);
 
     var act = h('div', 'c-act');

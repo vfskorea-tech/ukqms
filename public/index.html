@@ -462,9 +462,9 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
       cur = ahead <= 1 ? 2 : 1;
     } else if (st === 'CALLED') {
       $('callBox').classList.remove('hidden'); $('notifyBtn').classList.remove('hidden');
-      $('counterBig').textContent = me.counterName || me.assignedCounter;
+      $('counterBig').textContent = me.assignedCounter;
       if (!isConfirmed) {
-        $('callTitle').textContent = t('called_title'); $('callSub').textContent = t('called_go', { c: me.counterName || me.assignedCounter });
+        $('callTitle').textContent = t('called_title'); $('callSub').textContent = t('called_go');
         $('confirmBtn').classList.remove('hidden');
         alertCalled();
       } else {
