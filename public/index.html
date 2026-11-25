@@ -118,6 +118,34 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
 .sup-tx .no{font-size:18px;font-weight:800;color:var(--secondary);font-variant-numeric:tabular-nums}
 .sup-tx small{display:block;font-size:14px;color:var(--muted)}
 .sup-call{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:99px;background:var(--secondary);color:#fff;font-weight:700;text-decoration:none}
+.support .checklist{display:flex;gap:8px;margin-top:8px;font-size:13px;color:var(--muted)}
+.support .checklist .item{display:flex;align-items:center;gap:4px}
+.support .checklist .chk{width:18px;height:18px;border:2px solid var(--border);border-radius:4px;flex-shrink:0;position:relative}
+.support .checklist .chk.checked{background:var(--success);border-color:var(--success);color:#fff}
+.support .checklist .chk.checked::after{content:"";position:absolute;inset:0;border-radius:4px;background:currentColor;opacity:.3}
+.support .checklist .extra{color:var(--warning);font-weight:600}
+
+/* checklist block */
+.checklist-block{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:10px}
+.checklist-block h3{margin:0;font-size:15px;font-weight:700;color:var(--primary)}
+.checklist-items{display:flex;flex-direction:column;gap:6px}
+.checklist-item{display:flex;align-items:flex-start;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);font-size:14px;color:var(--text);line-height:1.4}
+.checklist-item:last-child{border-bottom:none}
+.checklist-item .ck{width:20px;height:20px;border:2px solid var(--border);border-radius:4px;flex-shrink:0;position:relative;cursor:pointer;transition:all .15s}
+.checklist-item .ck.on{background:var(--success);border-color:var(--success)}
+.checklist-item .ck.on::after{content:"";position:absolute;inset:0;border-radius:4px;background:#fff;opacity:.9}
+.checklist-item .label{flex:1}
+.checklist-item .warn{color:var(--warning);font-size:12px;font-weight:600;display:block;margin-top:2px}
+.checklist-extra{display:flex;flex-direction:column;gap:6px}
+.checklist-extra .row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)}
+.checklist-extra .row:last-child{border-bottom:none}
+.checklist-extra .row .sel{height:36px;border:1.5px solid var(--border);border-radius:8px;background:var(--surface);font-size:14px;font-weight:600}
+.checklist-extra .row .txt{height:36px;flex:1;padding:0 10px;border:1.5px solid var(--border);border-radius:8px;background:var(--surface);font-size:14px;font-weight:600}
+.checklist-extra .row .txt:focus,.checklist-extra .row .sel:focus{border-color:var(--primary)}
+.checklist-extra .row .hint{font-size:12px;color:var(--muted);font-weight:500;flex:1}
+.checklist-extra .row .tag{background:var(--primary-50);color:var(--primary);padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700}
+
+@media (max-width:360px){.checklist-block{padding:12px}.checklist-item{padding:6px 0;font-size:13px}.checklist-extra .row .txt{padding:0 8px}}
 
 .overlay{position:fixed;inset:0;z-index:50;background:rgba(10,20,50,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 .modal{width:100%;max-width:440px;background:var(--surface);border-radius:24px;padding:24px 20px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3);animation:rise .25s ease-out}
@@ -190,6 +218,11 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
         </div>
       </div>
       <p id="etaNote" class="eta-note" data-i18n="eta_note"></p>
+
+      <div id="checklistBlock" class="checklist-block hidden" data-i18n="checklist_title">
+        <div class="checklist-items" id="checklistItems"></div>
+        <p id="extraServiceText" class="extra-service"></p>
+      </div>
 
       <button id="confirmBtn" class="btn btn-light hidden" type="button" data-i18n="btn_confirm"></button>
       <button id="backBtn" class="btn btn-warn hidden" type="button" data-i18n="btn_im_back"></button>
@@ -464,8 +497,44 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
       $('fill').style.width = progress + '%';
       $('knob').style.left = progress + '%';
     }
+    renderChecklist();
     show('screenMain');
     updateNotifBtn();
+  }
+
+  function renderChecklist() {
+    var box = $('checklistBlock'), items = $('checklistItems');
+    if (!me || !me.checklist) { box.classList.add('hidden'); return; }
+    var cl = me.checklist, html = '';
+    var labels = { reservation_check: '예약확인증 (QR코드)', checklist: '체크리스트', additional_docs: '추가업로드할 서류', extra_service: '추가로 구매할 서비스' };
+    for (var key of ['reservation_check', 'checklist', 'additional_docs']) {
+      var val = cl[key];
+      if (val === undefined || val === null) continue;
+      var isObj = typeof val === 'object' && val !== null;
+      var checked = isObj ? val.checked : Boolean(val);
+      var text = isObj ? (val.text || '') : '';
+      var hasText = typeof text === 'string' && text.length > 0;
+      html += '<div class="checklist-item"><span class="ck ' + (checked ? 'on' : '') + '" data-key="' + key + '"></span><div class="label"><b>' + t(labels[key]) + '</b>' + (hasText ? ' <span class="warn">(' + text + ')</span>' : '') + '</div></div>';
+    }
+    items.innerHTML = html;
+    var extra = me.extraService || (cl && cl.extra_service);
+    if (extra) {
+      items.insertAdjacentHTML('beforeend', '<div class="checklist-extra"><div class="row"><span class="tag">Priority</span><input class="txt" type="text" value="' + extra + '" readonly></div></div>');
+    }
+    box.classList.remove('hidden');
+    Array.prototype.forEach.call(items.querySelectorAll('.ck'), function (el) {
+      el.addEventListener('click', function () {
+        var k = el.getAttribute('data-key');
+        if (!socket || !socket.connected || !token) return;
+        var cl = me.checklist || {};
+        var v = cl[k];
+        var isObj = typeof v === 'object' && v !== null;
+        var checked = isObj ? !v.checked : !v;
+        if (isObj) cl[k] = { ...v, checked: checked };
+        else cl[k] = checked;
+        socket.emit('visitor-checklist', { sessionToken: token, checklist: cl });
+      });
+    });
   }
 
   function handleNotifs() {
