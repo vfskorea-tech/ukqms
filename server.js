@@ -422,13 +422,8 @@ function waitingBefore(v) {
 
 const CHECKLIST_KEYS = ['reservation_check', 'checklist', 'additional_docs', 'extra_service'];
 function checklistOf(v) {
-  const c = {};
-  for (const k of CHECKLIST_KEYS) {
-    const src = v[k];
-    if (typeof src === 'string') { try { c[k] = JSON.parse(src); } catch (_) { c[k] = src; } }
-    else c[k] = src || null;
-  }
-  return c;
+  if (isObj(v.checklist)) return v.checklist;
+  return {};
 }
 function visitorPayload(token, ctx, silent) {
   const v = byToken.get(token);
