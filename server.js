@@ -48,9 +48,9 @@ function normalizeBase(b) {
 }
 
 const COUNTRIES = Array.from(new Set(
-  String(env('COUNTRIES', 'SGP,LBR,UAE,KOR')).split(',').map((s) => s.trim().toUpperCase()).filter((s) => /^[A-Z]{3}$/.test(s))
+  String(env('COUNTRIES', 'GBR,LBR,UAE,KOR')).split(',').map((s) => s.trim().toUpperCase()).filter((s) => /^[A-Z]{3}$/.test(s))
 ));
-if (!COUNTRIES.length) COUNTRIES.push('SGP', 'LBR', 'UAE', 'KOR');
+if (!COUNTRIES.length) COUNTRIES.push('GBR', 'LBR', 'UAE', 'KOR');
 
 const REQUIRE_ENTRY = env('REQUIRE_ENTRY', '0') === '1';
 const ADMIN_SESSION_MS = (parseFloat(env('ADMIN_SESSION_HOURS', '24')) || 24) * 3600 * 1000;
@@ -65,7 +65,8 @@ if (!ENTRY_SECRET) {
 }
 if (ADMIN_PASSWORD === 'counter') console.warn('[security] ADMIN_PASSWORD is the default "counter"');
 
-const COUNTER_COUNT = 6;
+const COUNTER_COUNT = 2;
+const COUNTER_NAMES = { 1: 'ID DESK', 2: 'Manager' };
 const ONLINE_MS = 45 * 1000;
 const STATUSES = new Set(['WAITING', 'CALLED', 'HELD', 'RETURNED', 'DONE', 'AWAY', 'CANCELLED']);
 const TOKEN_RE = /^v_[a-z0-9]{10,40}$/;
@@ -415,6 +416,17 @@ function waitingBefore(v) {
   }
   return c;
 }
+
+const CHECKLIST_KEYS = ['reservation_check', 'checklist', 'additional_docs', 'extra_service'];
+function checklistOf(v) {
+  const c = {};
+  for (const k of CHECKLIST_KEYS) {
+    const src = v[k];
+    if (typeof src === 'string') { try { c[k] = JSON.parse(src); } catch (_) { c[k] = src; } }
+    else c[k] = src || null;
+  }
+  return c;
+}
 function visitorPayload(token, ctx, silent) {
   const v = byToken.get(token);
   if (!v) return { expired: true, me: null, now: ctx.now, silent: !!silent };
@@ -435,6 +447,8 @@ function visitorPayload(token, ctx, silent) {
       number: v.number, country: v.country, label: labelOf(v), status: v.status,
       joinedAt: v.joinedAt, endAt: endAtOf(v),
       assignedCounter: v.status === 'CALLED' ? v.assignedCounter : null,
+      counterName: v.status === 'CALLED' ? COUNTER_NAMES[v.assignedCounter] : null,
+      checklist: checklistOf(v),
     },
     ahead, eta, progress,
     now: ctx.now, silent: !!silent,
@@ -447,8 +461,10 @@ function adminPayload(ctx, silent) {
       joinedAt: v.joinedAt, calledAt: v.calledAt, heldAt: v.heldAt, returnedAt: v.returnedAt,
       completedAt: v.completedAt, steppedAt: v.steppedAt,
       endAt: endAtOf(v), assignedCounter: v.assignedCounter, online: isOnline(v, ctx.now),
+      counterName: v.assignedCounter ? COUNTER_NAMES[v.assignedCounter] : null,
+      checklist: checklistOf(v),
     })),
-    counters: state.counters, entry: state.entryToken, now: ctx.now, silent: !!silent,
+    counters: state.counters, counterNames: COUNTER_NAMES, entry: state.entryToken, now: ctx.now, silent: !!silent,
   };
 }
 function broadcast(silent = false) {
