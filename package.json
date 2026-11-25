@@ -1,0 +1,18 @@
+{
+  "name": "ukqms",
+  "version": "1.0.0",
+  "description": "Queue Management System (visitor numbers, counters, real-time calls) - UK",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1",
+    "web-push": "^3.6.7"
+  }
+}
