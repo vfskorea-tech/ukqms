@@ -644,7 +644,14 @@ io.on('connection', (socket) => {
     const v = ownVisitor(p);
     if (!v) return vErr('invalid_request');
     const cl = isObj(p && p.checklist) ? p.checklist : {};
-    v.checklist = cl;
+    const next = {};
+    CHECKLIST_KEYS.forEach((k) => {
+      const cv = cl[k];
+      if (cv === undefined || cv === null) return;
+      const isObj = typeof cv === 'object' && cv !== null;
+      next[k] = isObj ? { checked: !!cv.checked, text: typeof cv.text === 'string' ? cv.text : '' } : !!cv;
+    });
+    v.checklist = next;
     scheduleSave();
     broadcast(true);
   });

@@ -462,13 +462,13 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
       cur = ahead <= 1 ? 2 : 1;
     } else if (st === 'CALLED') {
       $('callBox').classList.remove('hidden'); $('notifyBtn').classList.remove('hidden');
-      $('counterBig').textContent = me.assignedCounter;
+      $('counterBig').textContent = me.counterName || me.assignedCounter;
       if (!isConfirmed) {
-        $('callTitle').textContent = t('called_title'); $('callSub').textContent = t('called_go', { c: me.assignedCounter });
+        $('callTitle').textContent = t('called_title'); $('callSub').textContent = t('called_go', { c: me.counterName || me.assignedCounter });
         $('confirmBtn').classList.remove('hidden');
         alertCalled();
       } else {
-        $('callTitle').textContent = t('moving_to_counter', { c: me.assignedCounter }); $('callSub').textContent = '';
+        $('callTitle').textContent = t('moving_to_counter', { c: me.counterName || me.assignedCounter }); $('callSub').textContent = '';
       }
       $('callSub').classList.toggle('hidden', !$('callSub').textContent);
       cur = 3;
@@ -510,7 +510,7 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
     if (!box || !items) return;
     if (!me || !me.checklist) { box.classList.add('hidden'); return; }
     var cl = me.checklist, html = '';
-    var labels = { reservation_check: '예약확인증 (QR코드)', checklist: '체크리스트', additional_docs: '추가업로드할 서류', extra_service: '추가로 구매할 서비스' };
+    var labels = { reservation_check: 'reservation_check', checklist: 'checklist', additional_docs: 'additional_docs', extra_service: 'extra_service' };
     for (var key of ['reservation_check', 'checklist', 'additional_docs', 'extra_service']) {
       var val = cl[key];
       if (val === undefined || val === null) continue;
