@@ -508,12 +508,11 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
   function renderChecklist() {
     var box = $('checklistBlock'), items = $('checklistItems');
     if (!box || !items) return;
-    if (!me || !me.checklist) { box.classList.add('hidden'); return; }
-    var cl = me.checklist, html = '';
+    if (!me) { box.classList.add('hidden'); return; }
+    var cl = me.checklist || {}, html = '';
     var labels = { reservation_check: 'reservation_check', checklist: 'checklist', additional_docs: 'additional_docs', extra_service: 'extra_service' };
     for (var key of ['reservation_check', 'checklist', 'additional_docs', 'extra_service']) {
       var val = cl[key];
-      if (val === undefined || val === null) continue;
       var isObj = typeof val === 'object' && val !== null;
       var checked = isObj ? val.checked : Boolean(val);
       var text = isObj ? (val.text || '') : '';

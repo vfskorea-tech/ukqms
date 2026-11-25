@@ -422,8 +422,14 @@ function waitingBefore(v) {
 
 const CHECKLIST_KEYS = ['reservation_check', 'checklist', 'additional_docs', 'extra_service'];
 function checklistOf(v) {
-  if (isObj(v.checklist)) return v.checklist;
-  return {};
+  const src = isObj(v.checklist) ? v.checklist : {};
+  const out = {};
+  for (const k of CHECKLIST_KEYS) {
+    const cv = src[k];
+    const isObjV = typeof cv === 'object' && cv !== null;
+    out[k] = isObjV ? { checked: !!cv.checked, text: typeof cv.text === 'string' ? cv.text : '' } : !!cv;
+  }
+  return out;
 }
 function visitorPayload(token, ctx, silent) {
   const v = byToken.get(token);
@@ -510,7 +516,7 @@ function createVisitor(country) {
     id: newId(), sessionToken: newToken(), country, number: state.seqs[country], status: 'WAITING',
     joinedAt: now, aheadAtJoin: ahead, calledAt: null, heldAt: null, returnedAt: null, completedAt: null, steppedAt: null,
     assignedCounter: null, lastPing: now,
-    checklist: {}, reservationChecked: false, extraService: '',
+    checklist: { reservation_check: false, checklist: false, additional_docs: false, extra_service: false }, reservationChecked: false, extraService: '',
   };
   state.visitors.push(v);
   byToken.set(v.sessionToken, v);
@@ -647,7 +653,6 @@ io.on('connection', (socket) => {
     const next = {};
     CHECKLIST_KEYS.forEach((k) => {
       const cv = cl[k];
-      if (cv === undefined || cv === null) return;
       const isObj = typeof cv === 'object' && cv !== null;
       next[k] = isObj ? { checked: !!cv.checked, text: typeof cv.text === 'string' ? cv.text : '' } : !!cv;
     });
