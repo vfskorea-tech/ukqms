@@ -75,7 +75,6 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
 .eta-note{margin:0;font-size:14px;opacity:.85}
 .callbox{text-align:center;display:flex;flex-direction:column;gap:6px}
 .call-title{font-size:30px;font-weight:800;line-height:1.2}
-.counter-big{font-size:150px;line-height:1;font-weight:900;letter-spacing:-5px;font-variant-numeric:tabular-nums;text-shadow:0 4px 12px rgba(0,0,0,.2)}
 .call-sub{font-size:22px;font-weight:600;line-height:1.35}
 .msg{display:flex;flex-direction:column;gap:6px}
 .msg-title{font-size:24px;font-weight:800;line-height:1.25}
@@ -85,28 +84,6 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
 .hero.st-called .btn-light{color:var(--success-strong)}
 .btn-warn{background:var(--warning-strong);color:#fff}
 
-.pc{display:flex;flex-direction:column;gap:20px}
-.pc-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.pc-head h2{margin:0;font-size:18px;font-weight:700}
-.stepper{display:flex;align-items:flex-start}
-.step{display:flex;flex-direction:column;align-items:center;gap:8px;width:36px;position:relative}
-.disc{position:relative;width:36px;height:36px;border-radius:50%;background:var(--surface);border:2px solid var(--border);color:var(--muted);display:flex;align-items:center;justify-content:center}
-.step.done .disc,.step.now .disc{background:var(--primary);border-color:var(--primary);color:#fff}
-.step.now .disc::before{content:"";position:absolute;inset:-9px;border-radius:50%;background:var(--primary);opacity:.18;animation:pulse 1.6s ease-out infinite}
-.step.paused .disc{background:var(--warning-strong);border-color:var(--warning-strong)}
-.step.paused .disc::before{animation:none;background:var(--warning-strong)}
-.step-l{font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap;text-align:center}
-.step.done .step-l,.step.now .step-l{color:var(--primary);font-weight:700}
-.line{flex:1;height:4px;border-radius:2px;background:var(--border);margin-top:17px}
-.line.done{background:var(--primary)}
-.pg-head{display:flex;justify-content:space-between;align-items:center;font-size:16px;font-weight:600;color:var(--muted);margin-bottom:10px}
-.pg-head b{font-size:20px;font-weight:800;color:var(--primary);font-variant-numeric:tabular-nums}
-.track{position:relative;height:12px;border-radius:6px;background:var(--border)}
-.fill{position:relative;height:100%;width:0;border-radius:6px;background:var(--secondary);transition:width .6s ease-in-out;overflow:hidden}
-.fill::after{content:"";position:absolute;top:0;bottom:0;width:48px;left:-48px;background:rgba(255,255,255,.4);animation:shimmer 2.4s linear infinite}
-.knob{position:absolute;top:-4px;left:0;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:var(--primary);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:left .6s ease-in-out}
-.hint{display:flex;gap:10px;align-items:flex-start;padding:14px;border-radius:14px;background:var(--secondary-50);color:var(--text);font-size:16px;line-height:24px}
-.hint svg{color:var(--secondary);margin-top:2px}
 .bump{animation:bump .28s ease-out}
 .ios-note{display:flex;gap:10px;align-items:flex-start;margin:0;padding:14px;border-radius:14px;background:var(--warning-50);color:var(--warning-strong);font-size:15px;line-height:22px;font-weight:600}
 .ios-note svg{margin-top:2px}
@@ -126,16 +103,16 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
 .support .checklist .extra{color:var(--warning);font-weight:600}
 
 /* checklist block */
-.checklist-block{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:10px 12px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:6px}
-.checklist-block h3{margin:0;font-size:14px;font-weight:700;color:var(--primary)}
-.checklist-items{display:grid;grid-template-columns:1fr 1fr;gap:5px 10px}
-.checklist-item{display:flex;align-items:center;gap:7px;padding:2px 0;font-size:13px;color:var(--text);line-height:1.3;min-width:0}
+.checklist-block{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:10px}
+.checklist-block h3{margin:0;font-size:15px;font-weight:700;color:var(--primary)}
+.checklist-items{display:flex;flex-direction:column;gap:6px}
+.checklist-item{display:flex;align-items:flex-start;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);font-size:14px;color:var(--text);line-height:1.4;cursor:pointer}
 .checklist-item:last-child{border-bottom:none}
-.checklist-item .ck{width:18px;height:18px;border:2px solid var(--border);border-radius:4px;flex-shrink:0;position:relative;cursor:pointer;transition:all .15s}
+.checklist-item .ck{width:22px;height:22px;border:2px solid var(--border);border-radius:6px;flex-shrink:0;position:relative;cursor:pointer;transition:all .15s}
 .checklist-item .ck.on{background:var(--success);border-color:var(--success)}
-.checklist-item .ck.on::after{content:"";position:absolute;left:4px;top:1px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
-.checklist-item .label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.checklist-item .warn{color:var(--warning);font-size:11px;font-weight:600;display:block;margin-top:1px}
+.checklist-item .ck.on::after{content:"";position:absolute;inset:0;border-radius:4px;background:#fff;opacity:.9}
+.checklist-item .label{flex:1}
+.checklist-item .warn{color:var(--warning);font-size:12px;font-weight:600;display:block;margin-top:2px}
 .checklist-extra{display:flex;flex-direction:column;gap:6px}
 .checklist-extra .row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)}
 .checklist-extra .row:last-child{border-bottom:none}
@@ -166,7 +143,7 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
 @keyframes bump{0%{transform:translateY(8px);opacity:0}100%{transform:none;opacity:1}}
 @keyframes rise{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-@media (max-width:360px){.num{font-size:64px}.tile-v b{font-size:38px;line-height:42px}.counter-big{font-size:120px}.hero{padding:20px}.appbar{padding:12px 12px 6px}main{padding-left:12px;padding-right:12px}}
+@media (max-width:360px){.num{font-size:64px}.tile-v b{font-size:38px;line-height:42px}.hero{padding:20px}.appbar{padding:12px 12px 6px}main{padding-left:12px;padding-right:12px}}
 @media (min-width:600px){body{padding-top:16px}}
 </style>
 </head>
@@ -200,7 +177,6 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
 
       <div id="callBox" class="callbox hidden">
         <div id="callTitle" class="call-title"></div>
-        <div id="counterBig" class="counter-big"></div>
         <div id="callSub" class="call-sub"></div>
       </div>
       <div id="msg" class="msg hidden">
@@ -232,18 +208,6 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
       <button id="backBtn" class="btn btn-warn hidden" type="button" data-i18n="btn_im_back"></button>
       <button id="backBtnAway" class="btn btn-light hidden" type="button" data-i18n="btn_im_back_away"></button>
       <button id="newBtn" class="btn btn-primary hidden" type="button" data-i18n="btn_new_number"></button>
-    </section>
-
-    <section id="pc" class="card pc">
-      <div class="pc-head">
-        <h2 data-i18n="live_status"></h2>
-      </div>
-      <div id="stepper" class="stepper"></div>
-      <div id="pgBlock">
-        <div class="pg-head"><span data-i18n="progress_label"></span><b id="pgPct">0%</b></div>
-        <div class="track"><div class="fill" id="fill"></div><div class="knob" id="knob"></div></div>
-      </div>
-      <div id="hint" class="hint"><span data-ic="info" data-size="20"></span><span data-i18n="hint_waiting"></span></div>
     </section>
 
     <button id="notifyBtn" class="btn btn-primary btn-stack" type="button">
@@ -419,27 +383,6 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
 
   var CHIP = { WAITING: 'hourglass', CALLED: 'megaphone', HELD: 'pause', RETURNED: 'check', DONE: 'check', AWAY: 'userx', CANCELLED: 'x' };
 
-  var STEPS = ['step_received', 'step_waiting', 'step_next', 'step_done'];
-  var STEP_IC = ['check', 'hourglass', 'bell', 'check'];
-  (function buildStepper() {
-    var s = $('stepper');
-    STEPS.forEach(function (k, i) {
-      var d = document.createElement('div'); d.className = 'step'; d.id = 'step' + i;
-      d.innerHTML = '<div class="disc"></div><div class="step-l"></div>';
-      s.appendChild(d);
-      if (i < STEPS.length - 1) { var l = document.createElement('div'); l.className = 'line'; l.id = 'line' + i; s.appendChild(l); }
-    });
-  })();
-  function renderStepper(cur, paused) {
-    STEPS.forEach(function (k, i) {
-      var el = $('step' + i);
-      el.className = 'step' + (i < cur ? ' done' : i === cur ? ' now' : '') + (i === cur && paused ? ' paused' : '');
-      el.firstChild.innerHTML = svg(i < cur ? 'check' : STEP_IC[i], 18, 2.4);
-      el.lastChild.textContent = t(k);
-      if (i < STEPS.length - 1) $('line' + i).className = 'line' + (i < cur ? ' done' : '');
-    });
-  }
-
   function aheadCount() { return ahead; }
 
   function render() {
@@ -450,7 +393,7 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
     $('chipIcon').innerHTML = svg(CHIP[st] || 'clock', 16, 2.4);
     $('chipText').textContent = t('status_' + st);
 
-    ['confirmBtn', 'backBtn', 'backBtnAway', 'newBtn', 'callBox', 'msg', 'stats', 'etaNote', 'stepAwayBtn', 'cancelBtn', 'notifyBtn', 'hint', 'pgBlock', 'pc'].forEach(function (id) { $(id).classList.add('hidden'); });
+    ['confirmBtn', 'backBtn', 'backBtnAway', 'newBtn', 'callBox', 'msg', 'stats', 'etaNote', 'stepAwayBtn', 'cancelBtn', 'notifyBtn'].forEach(function (id) { $(id).classList.add('hidden'); });
     var title = '', sub = '', cur = 1, paused = false;
 
     if (st === 'WAITING') {
@@ -463,7 +406,6 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
       cur = ahead <= 1 ? 2 : 1;
     } else if (st === 'CALLED') {
       $('callBox').classList.remove('hidden'); $('notifyBtn').classList.remove('hidden');
-      $('counterBig').textContent = me.assignedCounter;
       if (!isConfirmed) {
         $('callTitle').textContent = t('called_title'); $('callSub').textContent = t('called_go');
         $('confirmBtn').classList.remove('hidden');
@@ -483,7 +425,7 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
       isConfirmed = false; title = t('away_title'); sub = t('away_sub'); paused = true;
       $('backBtnAway').classList.remove('hidden'); $('cancelBtn').classList.remove('hidden');
     } else if (st === 'DONE') {
-      isConfirmed = false; title = t('done_text'); cur = 4;
+      isConfirmed = false; title = t('done_next_title'); cur = 4;
       $('newBtn').classList.remove('hidden');
     } else if (st === 'CANCELLED') {
       isConfirmed = false; title = t('cancelled_text');
@@ -494,7 +436,9 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
       $('msg').classList.remove('hidden');
       $('msgTitle').textContent = title; $('msgSub').textContent = sub; $('msgSub').classList.toggle('hidden', !sub);
     }
-    if (st !== 'CANCELLED' && st !== 'CALLED') { $('pc').classList.remove('hidden'); renderStepper(cur, paused); }
+    if (st === 'WAITING') {
+      $('stats').classList.remove('hidden'); $('etaNote').classList.remove('hidden');
+    }
     $('iosNote').classList.toggle('hidden', $('notifyBtn').classList.contains('hidden'));
     if (st === 'WAITING' && progress != null) {
       $('pgPct').textContent = progress + '%';
@@ -510,6 +454,7 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
     var box = $('checklistBlock'), items = $('checklistItems');
     if (!box || !items) return;
     if (!me) { box.classList.add('hidden'); return; }
+    if (me.status !== 'WAITING') { box.classList.add('hidden'); return; }
     var cl = me.checklist || {}, html = '';
     var labels = { reservation_check: 'reservation_check', checklist: 'checklist', additional_docs: 'additional_docs', extra_service: 'extra_service' };
     for (var key of ['reservation_check', 'checklist', 'additional_docs', 'extra_service']) {
@@ -518,22 +463,23 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
       var checked = isObj ? val.checked : Boolean(val);
       var text = isObj ? (val.text || '') : '';
       var hasText = typeof text === 'string' && text.length > 0;
-      html += '<div class="checklist-item"><span class="ck ' + (checked ? 'on' : '') + '" data-key="' + key + '"></span><div class="label"><b>' + t(labels[key]) + '</b>' + (hasText ? ' <span class="warn">(' + text + ')</span>' : '') + '</div></div>';
+      html += '<div class="checklist-item" data-key="' + key + '"><span class="ck ' + (checked ? 'on' : '') + '"></span><div class="label"><b>' + t(labels[key]) + '</b>' + (hasText ? ' <span class="warn">(' + text + ')</span>' : '') + '</div></div>';
     }
     items.innerHTML = html;
     box.classList.remove('hidden');
-    Array.prototype.forEach.call(items.querySelectorAll('.ck'), function (el) {
-      el.addEventListener('click', function () {
-        var k = el.getAttribute('data-key');
-        if (!socket || !socket.connected || !token) return;
-        var cl = me.checklist || {};
-        var v = cl[k];
-        var isObj = typeof v === 'object' && v !== null;
-        var checked = isObj ? !v.checked : !v;
-        if (isObj) cl[k] = { ...v, checked: checked };
-        else cl[k] = checked;
-        socket.emit('visitor-checklist', { sessionToken: token, checklist: cl });
-      });
+    function toggleItem(el) {
+      var k = el.getAttribute('data-key');
+      if (!socket || !socket.connected || !token) return;
+      var cl = me.checklist || {};
+      var v = cl[k];
+      var isObj = typeof v === 'object' && v !== null;
+      var checked = isObj ? !v.checked : !v;
+      if (isObj) cl[k] = { ...v, checked: checked };
+      else cl[k] = checked;
+      socket.emit('visitor-checklist', { sessionToken: token, checklist: cl });
+    }
+    Array.prototype.forEach.call(items.querySelectorAll('.checklist-item'), function (el) {
+      el.addEventListener('click', function () { toggleItem(el); });
     });
   }
 
