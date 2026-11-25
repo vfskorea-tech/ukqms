@@ -16,8 +16,8 @@
       step_received: 'Received', step_waiting: 'Waiting', step_next: 'Up next', step_done: 'Done',
       progress_label: 'Queue progress',
       hint_waiting: "Stay nearby. We'll alert you when it's almost your turn.",
-      called_title: "It's your turn!", called_go: 'Please go to Counter {c} now.', called_counter: 'Counter {c}',
-      moving_to_counter: 'Please proceed to Counter {c}', btn_confirm: 'Confirm',
+      called_title: "It's your turn!", called_go: 'Please go to ID desk now.', called_counter: 'Counter {c}',
+      moving_to_counter: 'Please proceed to {c}', btn_confirm: 'Confirm',
       held_title: 'Your number is on hold', held_sub: 'Staff is currently checking. To proceed without waiting, please press the button below.',
       btn_im_back: "I'm back", returned_text: 'Thank you. Please wait, you will be called again shortly.',
       away_title: "You've stepped away", away_sub: 'Press the button below when you return.',
@@ -71,6 +71,7 @@
       extra_service: 'Additional service (e.g. Priority)',
       counter_name: '{name} (Counter {n})',
       docs_no_submit: 'If you have no additional documents to submit, you may skip filling out the generated form.',
+      yes: 'Yes', no: 'No',
     },
     ko: {
       app_title: '대기 번호', admin_title: '관리자', lang_select: '언어',
@@ -86,8 +87,8 @@
       step_received: '접수 완료', step_waiting: '대기 중', step_next: '곧 순서', step_done: '완료',
       progress_label: '대기 진행률',
       hint_waiting: '주변에서 대기해 주세요. 곧 순서가 되면 알려드립니다.',
-      called_title: '호출되었습니다!', called_go: '{c}번 카운터로 지금 와 주세요.', called_counter: '{c}번 카운터',
-      moving_to_counter: '{c}번 카운터로 이동해 주세요', btn_confirm: '확인',
+      called_title: '호출되었습니다!', called_go: 'ID desk로 지금 와 주세요.', called_counter: '{c}번 카운터',
+      moving_to_counter: '{c}로 이동해 주세요', btn_confirm: '확인',
       held_title: '번호가 보류되었습니다', held_sub: '직원이 확인 중입니다. 바로 진행하려면 아래 버튼을 눌러주세요.',
       btn_im_back: '돌아왔습니다', returned_text: '감사합니다. 잠시 후 다시 호출합니다.',
       away_title: '자리비움 중입니다', away_sub: '돌아오시면 아래 버튼을 눌러주세요.',
@@ -140,7 +141,8 @@
       additional_docs: '추가업로드할 서류',
       extra_service: '추가로 구매할 서비스 (예: Priority)',
       counter_name: '{name} ({n}번 카운터)',
-      docs_no_submit: '추가로 제출할 서류가 없으면 출력된 서류 작성을 진행하지 않아도 됩니다.'
+      docs_no_submit: '추가로 제출할 서류가 없으면 출력된 서류 작성을 진행하지 않아도 됩니다.',
+      yes: '예', no: '아니오',
     }
   };
 

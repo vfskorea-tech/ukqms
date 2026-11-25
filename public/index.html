@@ -145,6 +145,9 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
 .checklist-extra .row .hint{font-size:12px;color:var(--muted);font-weight:500;flex:1}
 .checklist-extra .row .tag{background:var(--primary-50);color:var(--primary);padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700}
 
+/* checklist admin */
+.checklist-summary{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;font-size:13px;font-weight:600;color:var(--muted);background:var(--primary-50);margin-top:6px;width:max-content;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
 @media (max-width:360px){.checklist-block{padding:12px}.checklist-item{padding:6px 0;font-size:13px}.checklist-extra .row .txt{padding:0 8px}}
 
 .overlay{position:fixed;inset:0;z-index:50;background:rgba(10,20,50,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
@@ -515,14 +518,19 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
       var checked = isObj ? val.checked : Boolean(val);
       var text = isObj ? (val.text || '') : '';
       var hasText = typeof text === 'string' && text.length > 0;
-      html += '<div class="checklist-item"><span class="ck ' + (checked ? 'on' : '') + '" data-key="' + key + '"></span><div class="label"><b>' + t(labels[key]) + '</b>' + (hasText ? ' <span class="warn">(' + text + ')</span>' : '') + '</div></div>';
+      var status = checked ? t('yes') : t('no');
+      html += '<div class="checklist-item"><span class="ck ' + (checked ? 'on' : '') + '" data-key="' + key + '"></span><div class="label"><b>' + t(labels[key]) + '</b> ' + status + '</div></div>';
     }
     items.innerHTML = html;
     var extra = me.extraService || (cl && cl.extra_service);
     if (extra) {
       items.insertAdjacentHTML('beforeend', '<div class="checklist-extra"><div class="row"><span class="tag">Priority</span><input class="txt" type="text" value="' + extra + '" readonly></div></div>');
     }
-    box.classList.remove('hidden');
+    var noSubMsg = cl && cl.reservation_check === false && !cl.checklist && !cl.additional_docs && !cl.extra_service;
+    if (noSubMsg && box) {
+      box.innerHTML = '<p class="warn" style="font-size:13px;color:var(--muted);padding:8px 0;">' + t('docs_no_submit') + '</p>';
+    }
+    if (box) box.classList.remove('hidden');
     Array.prototype.forEach.call(items.querySelectorAll('.ck'), function (el) {
       el.addEventListener('click', function () {
         var k = el.getAttribute('data-key');

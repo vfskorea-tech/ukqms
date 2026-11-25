@@ -366,20 +366,24 @@ kbd{display:none;font:700 14px var(--font);padding:2px 7px;border-radius:6px;bac
 
     if (v.status === 'CALLED' && v.checklist && Object.keys(v.checklist).length > 0) {
       var cl = v.checklist;
-      var labelMap = { reservation_check: t('reservation_check'), checklist: t('checklist'), additional_docs: t('additional_docs'), extra_service: t('extra_service') };
       var summary = [];
+      var checkedCount = 0;
+      var total = 0;
+      var labelMap = { reservation_check: t('reservation_check'), checklist: t('checklist'), additional_docs: t('additional_docs') };
       for (var k in cl) {
         var cv = cl[k];
         var isObj = typeof cv === 'object' && cv !== null;
         var checked = isObj ? cv.checked : Boolean(cv);
-      var text = isObj ? (cv.text || '') : '';
+        total++;
+        if (checked) checkedCount++;
         var lbl = labelMap[k] || k;
-        if (checked) summary.push(lbl + (text ? ': ' + text : ''));
-        else summary.push(lbl + ' (미확인)');
+        if (checked) summary.push(lbl);
       }
-      if (summary.length > 0) {
+      if (total > 0) {
         var clBox = h('div', 'checklist-summary');
-        clBox.textContent = summary.join(' · ');
+        var pct = Math.round((checkedCount / total) * 100);
+        var summaryText = checkedCount + '/' + total + ' (' + pct + '%)' + (summary.length > 0 ? ' · ' + summary.join(', ') : '');
+        clBox.textContent = summaryText;
         row.appendChild(clBox);
       }
     }
