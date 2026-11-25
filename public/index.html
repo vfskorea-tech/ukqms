@@ -401,7 +401,6 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
       $('stats').classList.remove('hidden'); $('etaNote').classList.remove('hidden');
       setText($('aheadV'), ahead);
       setText($('etaV'), eta != null ? eta : '-');
-      $('hint').classList.remove('hidden'); $('pgBlock').classList.remove('hidden');
       $('stepAwayBtn').classList.remove('hidden'); $('cancelBtn').classList.remove('hidden'); $('notifyBtn').classList.remove('hidden');
       cur = ahead <= 1 ? 2 : 1;
     } else if (st === 'CALLED') {
@@ -440,11 +439,6 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
       $('stats').classList.remove('hidden'); $('etaNote').classList.remove('hidden');
     }
     $('iosNote').classList.toggle('hidden', $('notifyBtn').classList.contains('hidden'));
-    if (st === 'WAITING' && progress != null) {
-      $('pgPct').textContent = progress + '%';
-      $('fill').style.width = progress + '%';
-      $('knob').style.left = progress + '%';
-    }
     renderChecklist();
     show('screenMain');
     updateNotifBtn();

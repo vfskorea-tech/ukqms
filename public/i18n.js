@@ -137,14 +137,14 @@
       counter_busy: '이 카운터는 이미 다른 세션에서 사용 중입니다. 강제 로그인하시겠습니까?',
       force_logout: '다른 세션이 이 카운터를 사용해서 로그아웃되었습니다.',
       checklist_title: '체크 사항',
-      reservation_check: '예약확인증',
+      reservation_check: '예약',
       checklist: '체크리스트',
-      additional_docs: '스캔 추가할 서류',
-      extra_service: '추가로 구매할 서비스 (예: Priority)',
+      additional_docs: '서류추가',
+      extra_service: '추가 서비스구매',
       counter_name: '{name}',
       docs_no_submit: '추가로 제출할 서류가 없으면 출력된 서류 작성을 진행하지 않아도 됩니다.',
       yes: '예', no: '아니오',
-      cl_resv: '예약', cl_list: '체크', cl_docs: '서류', cl_extra: '추가',
+      cl_resv: '예약', cl_list: '체크리스트', cl_docs: '서류추가', cl_extra: '추가 서비스구매',
     }
   };
 
