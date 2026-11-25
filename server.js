@@ -645,6 +645,14 @@ io.on('connection', (socket) => {
     v.lastPing = Date.now();
     if (!wasOnline) broadcast(true);
   });
+  on(socket, 'visitor-checklist', (p) => {
+    const v = ownVisitor(p);
+    if (!v) return vErr('invalid_request');
+    const cl = isObj(p && p.checklist) ? p.checklist : {};
+    v.checklist = cl;
+    scheduleSave();
+    broadcast(true);
+  });
 
   const validCounter = (x) => {
     const c = Number(x);
