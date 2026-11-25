@@ -71,7 +71,7 @@
       extra_service: 'Additional service (e.g. Priority)',
       counter_name: '{name} (Counter {n})',
       docs_no_submit: 'If you have no additional documents to submit, you may skip filling out the generated form.',
-      yes: 'Yes', no: 'No',
+      yes: 'Yes', no: 'No', no_check: 'Nothing checked',
     },
     ko: {
       app_title: '대기 번호', admin_title: '관리자', lang_select: '언어',

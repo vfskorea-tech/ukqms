@@ -511,26 +511,17 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
     if (!me || !me.checklist) { box.classList.add('hidden'); return; }
     var cl = me.checklist, html = '';
     var labels = { reservation_check: '예약확인증 (QR코드)', checklist: '체크리스트', additional_docs: '추가업로드할 서류', extra_service: '추가로 구매할 서비스' };
-    for (var key of ['reservation_check', 'checklist', 'additional_docs']) {
+    for (var key of ['reservation_check', 'checklist', 'additional_docs', 'extra_service']) {
       var val = cl[key];
       if (val === undefined || val === null) continue;
       var isObj = typeof val === 'object' && val !== null;
       var checked = isObj ? val.checked : Boolean(val);
       var text = isObj ? (val.text || '') : '';
       var hasText = typeof text === 'string' && text.length > 0;
-      var status = checked ? t('yes') : t('no');
-      html += '<div class="checklist-item"><span class="ck ' + (checked ? 'on' : '') + '" data-key="' + key + '"></span><div class="label"><b>' + t(labels[key]) + '</b> ' + status + '</div></div>';
+      html += '<div class="checklist-item"><span class="ck ' + (checked ? 'on' : '') + '" data-key="' + key + '"></span><div class="label"><b>' + t(labels[key]) + '</b>' + (hasText ? ' <span class="warn">(' + text + ')</span>' : '') + '</div></div>';
     }
     items.innerHTML = html;
-    var extra = me.extraService || (cl && cl.extra_service);
-    if (extra) {
-      items.insertAdjacentHTML('beforeend', '<div class="checklist-extra"><div class="row"><span class="tag">Priority</span><input class="txt" type="text" value="' + extra + '" readonly></div></div>');
-    }
-    var noSubMsg = cl && cl.reservation_check === false && !cl.checklist && !cl.additional_docs && !cl.extra_service;
-    if (noSubMsg && box) {
-      box.innerHTML = '<p class="warn" style="font-size:13px;color:var(--muted);padding:8px 0;">' + t('docs_no_submit') + '</p>';
-    }
-    if (box) box.classList.remove('hidden');
+    box.classList.remove('hidden');
     Array.prototype.forEach.call(items.querySelectorAll('.ck'), function (el) {
       el.addEventListener('click', function () {
         var k = el.getAttribute('data-key');
