@@ -133,7 +133,7 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
 .checklist-item:last-child{border-bottom:none}
 .checklist-item .ck{width:20px;height:20px;border:2px solid var(--border);border-radius:4px;flex-shrink:0;position:relative;cursor:pointer;transition:all .15s}
 .checklist-item .ck.on{background:var(--success);border-color:var(--success)}
-.checklist-item .ck.on::after{content:"";position:absolute;inset:0;border-radius:4px;background:#fff;opacity:.9}
+.checklist-item .ck.on::after{content:"";position:absolute;left:5px;top:1px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .checklist-item .label{flex:1}
 .checklist-item .warn{color:var(--warning);font-size:12px;font-weight:600;display:block;margin-top:2px}
 .checklist-extra{display:flex;flex-direction:column;gap:6px}
@@ -222,7 +222,8 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
       </div>
       <p id="etaNote" class="eta-note" data-i18n="eta_note"></p>
 
-      <div id="checklistBlock" class="checklist-block hidden" data-i18n="checklist_title">
+      <div id="checklistBlock" class="checklist-block hidden">
+        <h3 data-i18n="checklist_title"></h3>
         <div class="checklist-items" id="checklistItems"></div>
         <p id="extraServiceText" class="extra-service"></p>
       </div>

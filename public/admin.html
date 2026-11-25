@@ -136,6 +136,9 @@ kbd{display:none;font:700 14px var(--font);padding:2px 7px;border-radius:6px;bac
   .ab.fx{width:48px}
 }
 .checklist-summary{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;font-size:13px;font-weight:600;color:var(--muted);background:var(--primary-50);margin-top:6px;width:max-content;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cl-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.cl-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:99px;font-size:12px;font-weight:700;line-height:1;background:var(--neutral-100);color:var(--muted);border:1px solid var(--border);white-space:nowrap}
+.cl-chip.on{background:var(--success-50);color:var(--success-strong);border-color:var(--success)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -350,7 +353,11 @@ kbd{display:none;font:700 14px var(--font);padding:2px 7px;border-radius:6px;bac
     var total = 0;
     var checkedItems = [];
     var labelMap = { reservation_check: t('reservation_check'), checklist: t('checklist'), additional_docs: t('additional_docs'), extra_service: t('extra_service') };
-    for (var k in cl) {
+    var shortMap = { reservation_check: t('cl_resv'), checklist: t('cl_list'), additional_docs: t('cl_docs'), extra_service: t('cl_extra') };
+    var order = ['reservation_check', 'checklist', 'additional_docs', 'extra_service'];
+    var chips = h('div', 'cl-chips');
+    order.forEach(function (k) {
+      if (!(k in cl)) return;
       var cv = cl[k];
       var isObj = typeof cv === 'object' && cv !== null;
       var checked = isObj ? cv.checked : Boolean(cv);
@@ -360,17 +367,12 @@ kbd{display:none;font:700 14px var(--font);padding:2px 7px;border-radius:6px;bac
         var label = labelMap[k] || k;
         checkedItems.push(label);
       }
-    }
+      var chip = h('span', 'cl-chip' + (checked ? ' on' : ''), (checked ? '✓ ' : '') + (shortMap[k] || k));
+      chip.setAttribute('title', labelMap[k] || k);
+      chips.appendChild(chip);
+    });
     if (total > 0) {
-      var clBox = h('div', 'checklist-summary');
-      if (checkedCount > 0 && checkedItems.length > 0) {
-        clBox.textContent = checkedCount + '/' + total + ' · ' + checkedItems.join(', ');
-      } else if (checkedCount > 0) {
-        clBox.textContent = checkedCount + '/' + total;
-      } else {
-        clBox.textContent = t('no_check') + ' (' + total + ')';
-      }
-      cs.appendChild(clBox);
+      cs.appendChild(chips);
     }
     row.appendChild(cs);
 

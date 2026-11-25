@@ -72,6 +72,7 @@
       counter_name: '{name} (Counter {n})',
       docs_no_submit: 'If you have no additional documents to submit, you may skip filling out the generated form.',
       yes: 'Yes', no: 'No', no_check: 'Nothing checked',
+      cl_resv: 'Reservation', cl_list: 'Checklist', cl_docs: 'Docs', cl_extra: 'Service',
     },
     ko: {
       app_title: '대기 번호', admin_title: '관리자', lang_select: '언어',
@@ -143,6 +144,7 @@
       counter_name: '{name} ({n}번 카운터)',
       docs_no_submit: '추가로 제출할 서류가 없으면 출력된 서류 작성을 진행하지 않아도 됩니다.',
       yes: '예', no: '아니오',
+      cl_resv: '예약', cl_list: '체크', cl_docs: '서류', cl_extra: '추가',
     }
   };
 
