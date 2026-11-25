@@ -162,6 +162,9 @@ function sanitizeVisitor(v) {
     completedAt: n(v.completedAt), steppedAt: n(v.steppedAt),
     assignedCounter: Number.isInteger(v.assignedCounter) && v.assignedCounter >= 1 && v.assignedCounter <= COUNTER_COUNT ? v.assignedCounter : null,
     lastPing: 0,
+    checklist: isObj(v.checklist) ? v.checklist : {},
+    reservationChecked: v.status === 'WAITING' ? false : v.reservationChecked,
+    extraService: typeof v.extraService === 'string' ? v.extraService : '',
   };
 }
 
@@ -512,6 +515,7 @@ function createVisitor(country) {
     id: newId(), sessionToken: newToken(), country, number: state.seqs[country], status: 'WAITING',
     joinedAt: now, aheadAtJoin: ahead, calledAt: null, heldAt: null, returnedAt: null, completedAt: null, steppedAt: null,
     assignedCounter: null, lastPing: now,
+    checklist: {}, reservationChecked: false, extraService: '',
   };
   state.visitors.push(v);
   byToken.set(v.sessionToken, v);

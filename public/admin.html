@@ -149,7 +149,7 @@ kbd{display:none;font:700 14px var(--font);padding:2px 7px;border-radius:6px;bac
     <h2 data-i18n="login_title"></h2>
     <div id="loginErr" class="err hidden"></div>
     <label for="loginCounter" data-i18n="counter_label"></label>
-    <select id="loginCounter"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
+    <select id="loginCounter"><option>1</option><option>2</option></select>
     <label for="loginPassword" data-i18n="password_label"></label>
     <input type="password" id="loginPassword" placeholder="••••••" autocomplete="current-password">
     <button id="loginBtn" class="btn" type="button" data-i18n="btn_login"></button>
@@ -439,12 +439,13 @@ kbd{display:none;font:700 14px var(--font);padding:2px 7px;border-radius:6px;bac
   });
   $('undoBtn').addEventListener('click', function () { socket.emit('admin-undo-close', {}); hideUndo(); });
 
-  function updateCounterBadge() { $('cbText').textContent = t('counter_n', { n: myCounter }); }
+  var COUNTER_NAMES = { 1: 'ID DESK', 2: 'Manager' };
+  function updateCounterBadge() { $('cbText').textContent = t('counter_name', { n: myCounter, name: COUNTER_NAMES[myCounter] || myCounter }); }
   (function buildCounterGrid() {
     var g = $('cgrid');
-    for (var i = 1; i <= 6; i++) {
+    for (var i = 1; i <= 2; i++) {
       (function (n) {
-        var b = h('button', 'cbtn', String(n)); b.type = 'button'; b.setAttribute('data-c', n);
+        var b = h('button', 'cbtn', COUNTER_NAMES[n]); b.type = 'button'; b.setAttribute('data-c', n);
         b.addEventListener('click', function () { socket.emit('admin-set-counter', { counter: n }); $('counterModal').classList.add('hidden'); });
         g.appendChild(b);
       })(i);
