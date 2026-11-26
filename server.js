@@ -48,9 +48,9 @@ function normalizeBase(b) {
 }
 
 const COUNTRIES = Array.from(new Set(
-  String(env('COUNTRIES', 'GBR,LBR,UAE,KOR')).split(',').map((s) => s.trim().toUpperCase()).filter((s) => /^[A-Z]{3}$/.test(s))
+  String(env('COUNTRIES', 'GBR')).split(',').map((s) => s.trim().toUpperCase()).filter((s) => /^[A-Z]{3}$/.test(s))
 ));
-if (!COUNTRIES.length) COUNTRIES.push('GBR', 'LBR', 'UAE', 'KOR');
+if (!COUNTRIES.length) COUNTRIES.push('GBR');
 
 const REQUIRE_ENTRY = env('REQUIRE_ENTRY', '0') === '1';
 const ADMIN_SESSION_MS = (parseFloat(env('ADMIN_SESSION_HOURS', '24')) || 24) * 3600 * 1000;
