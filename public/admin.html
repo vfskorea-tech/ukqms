@@ -155,7 +155,9 @@ kbd{display:none;font:700 14px var(--font);padding:2px 7px;border-radius:6px;bac
     <label for="loginCounter" data-i18n="counter_label"></label>
     <select id="loginCounter">
   <option value="1">ID DESK</option>
-  <option value="2">Manager</option>
+  <option value="2">ID DESK</option>
+  <option value="9">Counter 9</option>
+  <option value="10">Counter 10</option>
 </select>
     <label for="loginPassword" data-i18n="password_label"></label>
     <input type="password" id="loginPassword" placeholder="••••••" autocomplete="current-password">
@@ -473,16 +475,17 @@ kbd{display:none;font:700 14px var(--font);padding:2px 7px;border-radius:6px;bac
   });
   $('undoBtn').addEventListener('click', function () { socket.emit('admin-undo-close', {}); hideUndo(); });
 
-  var COUNTER_NAMES = { 1: 'ID DESK', 2: 'Manager' };
+  var COUNTER_NAMES = { 1: 'ID DESK', 2: 'ID DESK', 9: 'Counter 9', 10: 'Counter 10' };
   function updateCounterBadge() { $('cbText').textContent = t('counter_name', { n: myCounter, name: COUNTER_NAMES[myCounter] || myCounter }); }
   (function buildCounterGrid() {
     var g = $('cgrid');
-    for (var i = 1; i <= 2; i++) {
+    var counterNos = [1, 2, 9, 10];
+    for (var i = 0; i < counterNos.length; i++) {
       (function (n) {
         var b = h('button', 'cbtn', COUNTER_NAMES[n]); b.type = 'button'; b.setAttribute('data-c', n);
         b.addEventListener('click', function () { socket.emit('admin-set-counter', { counter: n }); $('counterModal').classList.add('hidden'); });
         g.appendChild(b);
-      })(i);
+      })(counterNos[i]);
     }
   })();
   $('counterBadge').addEventListener('click', function () {
