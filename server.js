@@ -366,6 +366,7 @@ function sendPage(name) {
 const router = express.Router();
 router.get('/', sendPage('index.html'));
 router.get('/admin', sendPage('admin.html'));
+router.get('/staff', sendPage('staff.html'));
 router.get('/q/:token', (req, res) => {
   if (!TOKEN_RE.test(req.params.token)) return res.status(404).type('text/plain').send('Not found');
   return sendPage('index.html')(req, res);
@@ -723,6 +724,23 @@ io.on('connection', (socket) => {
     if (!c) return aErr('err_not_logged_in');
     fn(c, p);
   };
+  const staffIssueLimiter = makeLimiter(60, 60 * 1000);
+  on(socket, 'staff-login', (p) => {
+    const pw = isObj(p) ? p.password : null;
+    if (!loginLimiter.hit(socket.data.ip)) return socket.emit('staff-login-result', { ok: false, key: 'rate_limited' });
+    if (typeof pw !== 'string' || pw.length > 200 || !safeEqual(pw, ADMIN_PASSWORD)) return socket.emit('staff-login-result', { ok: false, key: 'login_failed' });
+    socket.data.staff = true;
+    socket.emit('staff-login-result', { ok: true });
+  });
+  on(socket, 'staff-issue', (p) => {
+    if (!socket.data.staff) return aErr('err_not_logged_in');
+    if (!staffIssueLimiter.hit(socket.data.ip)) return aErr('rate_limited');
+    const country = isObj(p) && typeof p.country === 'string' && COUNTRIES.includes(p.country) ? p.country : COUNTRIES[0];
+    const v = createVisitor(country);
+    socket.emit('staff-issued', { number: v.number, label: labelOf(v), country: v.country });
+    io.to('admins').emit('arrived', { id: v.id, label: labelOf(v) });
+    broadcast(false);
+  });
   const visitorById = (p) => {
     if (!isObj(p) || typeof p.id !== 'string' || !ID_RE.test(p.id)) return null;
     return byId.get(p.id) || null;

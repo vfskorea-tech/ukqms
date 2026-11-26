@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0033A0">
+<title>Staff Issue</title>
+<style>
+:root{
+  --primary:#0033A0;--primary-50:#E8EEF9;--success:#00C853;--success-strong:#00873A;
+  --danger:#D32F2F;--danger-50:#FDECEC;--bg:#F5F7FA;--surface:#FFFFFF;--text:#1A1A1A;
+  --muted:#566174;--border:#E1E6EE;--sh:0 4px 16px rgba(15,30,76,.08);
+  --font:-apple-system,BlinkMacSystemFont,"Inter","Pretendard","Noto Sans KR","Segoe UI",Roboto,Arial,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:16px;line-height:1.4;min-height:100dvh}
+.hidden{display:none!important}
+button,select{font-family:inherit;touch-action:manipulation}
+
+.login{position:fixed;inset:0;z-index:70;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
+.lcard{width:100%;max-width:360px;background:var(--surface);border:1px solid var(--border);border-radius:24px;padding:28px 24px;box-shadow:var(--sh)}
+.lcard h2{margin:0 0 20px;text-align:center;font-size:22px;font-weight:800;color:var(--primary)}
+.lcard input{width:100%;height:52px;padding:0 14px;margin-bottom:12px;border:1.5px solid var(--border);border-radius:12px;font-size:17px;background:var(--surface);color:var(--text)}
+.err{color:var(--danger);font-weight:700;font-size:15px;text-align:center;margin-bottom:12px}
+.btn{width:100%;min-height:52px;border:0;border-radius:14px;font-size:17px;font-weight:700;cursor:pointer;background:var(--primary);color:#fff}
+
+.hdr{position:sticky;top:0;z-index:30;background:var(--surface);border-bottom:1px solid var(--border);padding:12px 16px;padding-top:calc(12px + env(safe-area-inset-top));display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hdr b{color:var(--primary);font-size:18px}
+.hdr button{height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--danger);font-weight:700;cursor:pointer}
+
+main{max-width:480px;margin:0 auto;padding:20px 16px;display:flex;flex-direction:column;gap:16px}
+.country{width:100%;height:52px;padding:0 12px;border:1.5px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font-size:17px;font-weight:700}
+.issue{min-height:72px;border:0;border-radius:18px;background:var(--success-strong);color:#fff;font-size:22px;font-weight:800;cursor:pointer;box-shadow:0 6px 16px rgba(0,135,58,.3)}
+.issue:active{transform:scale(.98)}
+.last{text-align:center}
+.last .lab{font-size:14px;font-weight:600;color:var(--muted)}
+.last .num{font-size:72px;font-weight:800;letter-spacing:-2px;color:var(--primary);font-variant-numeric:tabular-nums;line-height:1.05}
+.bump{animation:bump .28s ease-out}
+@keyframes bump{0%{transform:translateY(8px);opacity:0}100%{transform:none;opacity:1}}
+.list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.list li{display:flex;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 16px;font-weight:700}
+.list li .t{font-size:13px;color:var(--muted);font-weight:600}
+</style>
+</head>
+<body data-base="__BASE__" data-countries="__COUNTRIES__">
+
+<div id="login" class="login">
+  <div class="lcard">
+    <h2 data-i18n="login_title"></h2>
+    <div id="err" class="err hidden"></div>
+    <input id="pw" type="password" placeholder="Password" autocomplete="current-password">
+    <button id="loginBtn" class="btn" data-i18n="btn_login"></button>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <header class="hdr">
+    <b>Staff · 번호 발급</b>
+    <button id="logoutBtn" type="button">로그아웃</button>
+  </header>
+  <main>
+    <select id="country" class="country"></select>
+    <button id="issueBtn" class="issue" type="button">번호 발급</button>
+    <div id="last" class="last hidden">
+      <div class="lab">방금 발급</div>
+      <div id="lastNum" class="num"></div>
+    </div>
+    <ul id="list" class="list"></ul>
+  </main>
+</div>
+
+<script src="__BASE__/socket.io/socket.io.js"></script>
+<script src="__BASE__/i18n.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var BASE = document.body.dataset.base || '';
+  var COUNTRIES = (document.body.dataset.countries || 'KOR').split(',').filter(Boolean);
+
+  if (typeof applyI18n === 'function') applyI18n(document);
+  $('pw').placeholder = (typeof t === 'function') ? t('password_label') : 'Password';
+
+  var socket = io({ path: BASE + '/socket.io' });
+  var pwSaved = null;
+
+  var sel = $('country');
+  COUNTRIES.forEach(function (c) {
+    var key = 'country_' + c;
+    var lbl = (typeof t === 'function') ? t(key) : c;
+    if (lbl === key) lbl = c;
+    var o = document.createElement('option');
+    o.value = c; o.textContent = lbl;
+    sel.appendChild(o);
+  });
+
+  function showErr(k) {
+    $('err').textContent = (typeof t === 'function') ? t(k) : k;
+    $('err').classList.remove('hidden');
+  }
+  function doLogin() {
+    $('err').classList.add('hidden');
+    pwSaved = $('pw').value;
+    socket.emit('staff-login', { password: pwSaved });
+  }
+  $('loginBtn').addEventListener('click', doLogin);
+  $('pw').addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });
+
+  $('issueBtn').addEventListener('click', function () {
+    socket.emit('staff-issue', { country: sel.value || COUNTRIES[0] });
+  });
+  $('logoutBtn').addEventListener('click', function () {
+    pwSaved = null;
+    $('pw').value = '';
+    $('list').innerHTML = '';
+    $('last').classList.add('hidden');
+    location.reload();
+  });
+
+  socket.on('connect', function () {
+    if (pwSaved) socket.emit('staff-login', { password: pwSaved });
+  });
+  socket.on('staff-login-result', function (d) {
+    if (d && d.ok) {
+      $('login').classList.add('hidden');
+      $('app').classList.remove('hidden');
+    } else {
+      showErr((d && d.key) || 'login_failed');
+    }
+  });
+  socket.on('staff-issued', function (d) {
+    if (!d) return;
+    $('last').classList.remove('hidden');
+    $('lastNum').textContent = d.label;
+    $('lastNum').classList.remove('bump'); void $('lastNum').offsetWidth; $('lastNum').classList.add('bump');
+    var li = document.createElement('li');
+    var now = new Date();
+    var hh = (now.getHours() < 10 ? '0' : '') + now.getHours();
+    var mm = (now.getMinutes() < 10 ? '0' : '') + now.getMinutes();
+    li.innerHTML = '<span>' + d.label + '</span><span class="t">' + hh + ':' + mm + '</span>';
+    $('list').prepend(li);
+    try { if (navigator.vibrate) navigator.vibrate(80); } catch (e) {}
+  });
+  socket.on('server-error', function (d) { showErr((d && d.key) || 'invalid_request'); });
+})();
+</script>
+</body>
+</html>
