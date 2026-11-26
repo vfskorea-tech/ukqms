@@ -406,7 +406,7 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
     } else if (st === 'CALLED') {
       $('callBox').classList.remove('hidden'); $('notifyBtn').classList.remove('hidden');
       if (!isConfirmed) {
-        $('callTitle').textContent = t('called_title'); $('callSub').textContent = t('called_go');
+        $('callTitle').textContent = t('called_title'); $('callSub').textContent = t('called_go', { c: me.counterName || me.assignedCounter });
         $('confirmBtn').classList.remove('hidden');
         alertCalled();
       } else {
