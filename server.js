@@ -27,7 +27,7 @@ try { envText = fs.readFileSync(ENV_PATH, 'utf8'); } catch (_) {}
 const fileEnv = parseEnv(envText);
 const env = (k, d) => process.env[k] !== undefined ? process.env[k] : fileEnv[k] !== undefined ? fileEnv[k] : d;
 
-const PORT = parseInt(env('PORT', '3002'), 10) || 3002;
+const PORT = parseInt(env('PORT', '3003'), 10) || 3003;
 const ADMIN_PASSWORD = env('ADMIN_PASSWORD', 'counter');
 const TRUST_PROXY = env('TRUST_PROXY', '0') === '1';
 const TZ_OFFSET_MIN = parseInt(env('TZ_OFFSET_MIN', '540'), 10);

@@ -19,4 +19,4 @@ The server defaults to port `3002` and base path `/ukqms`. No build, lint, or te
 - The server is authoritative for visitor status, counters, IDs, and session tokens. Preserve status validation and token-based authorization in socket handlers.
 - State changes update version/event sequence and broadcast synchronization data to connected clients; keep these updates paired with mutations.
 - This variant uses UK-specific countries/counter labels and a default `/ukqms` base path; keep region-specific behavior here rather than changing the Japan app.
-- `.github/workflows/deploy.yml` deploys `main` to Oracle Cloud and restarts PM2 service `ukqms-service`.
+- `.github/workflows/deploy.yml` deploys `main` to port `3003`; `deploy-uat.yml` is manually run for a selected branch and uses the shared port `9999` and `/uat` path.

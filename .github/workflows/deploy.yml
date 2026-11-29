@@ -35,7 +35,7 @@ jobs:
 
             npm ci
 
-            pm2 restart ukqms-service || pm2 start server.js --name ukqms-service
+            PORT=3003 BASE_PATH=/ukqms pm2 restart ukqms-service --update-env || PORT=3003 BASE_PATH=/ukqms pm2 start server.js --name ukqms-service
             pm2 save
 
             echo "✅ Deployment Successful!"

@@ -1,0 +1,54 @@
+name: Deploy UAT
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ukqms-uat
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy selected branch to shared UAT slot
+        uses: appleboy/ssh-action@v1.2.5
+        env:
+          BRANCH: ${{ github.ref_name }}
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          envs: BRANCH
+          script: |
+            set -e
+            exec 9>/tmp/abccqms-uat.lock
+            flock -w 300 9
+
+            export NVM_DIR="$HOME/.nvm"
+            [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+
+            UAT_DIR=/home/ubuntu/ukqms-uat
+            PROD_DIR=/home/ubuntu/ukqms
+            if [ ! -d "$UAT_DIR/.git" ]; then
+              git clone --no-hardlinks "$PROD_DIR" "$UAT_DIR"
+            fi
+            git -C "$UAT_DIR" remote set-url origin "$(git -C "$PROD_DIR" remote get-url origin)"
+
+            cd "$UAT_DIR"
+            git fetch origin "$BRANCH:refs/remotes/origin/$BRANCH"
+            if git show-ref --verify --quiet "refs/heads/$BRANCH"; then
+              git switch "$BRANCH"
+            else
+              git switch --track -c "$BRANCH" "origin/$BRANCH"
+            fi
+            git pull --ff-only origin "$BRANCH"
+            test -f .env || { echo "Create a UAT-specific .env in $UAT_DIR first." >&2; exit 1; }
+
+            npm ci
+
+            for service in abccqms-uat kahoot-uat japanqms-uat ukqms-uat; do
+              pm2 delete "$service" >/dev/null 2>&1 || true
+            done
+            PORT=9999 BASE_PATH=/uat pm2 start server.js --name ukqms-uat
+            pm2 save
