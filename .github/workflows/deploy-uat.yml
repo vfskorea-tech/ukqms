@@ -31,7 +31,16 @@ jobs:
             UAT_DIR=/home/ubuntu/ukqms-uat
             PROD_DIR=/home/ubuntu/ukqms
             if [ ! -d "$UAT_DIR/.git" ]; then
-              git clone --no-hardlinks "$PROD_DIR" "$UAT_DIR"
+              if [ -e "$UAT_DIR" ]; then
+                BACKUP_DIR="${UAT_DIR}.backup-$(date +%Y%m%d%H%M%S)"
+                mv "$UAT_DIR" "$BACKUP_DIR"
+                git clone --no-hardlinks "$PROD_DIR" "$UAT_DIR"
+                if [ -f "$BACKUP_DIR/.env" ]; then
+                  cp -p "$BACKUP_DIR/.env" "$UAT_DIR/.env"
+                fi
+              else
+                git clone --no-hardlinks "$PROD_DIR" "$UAT_DIR"
+              fi
             fi
             git -C "$UAT_DIR" remote set-url origin "$(git -C "$PROD_DIR" remote get-url origin)"
 
