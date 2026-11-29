@@ -54,7 +54,11 @@ jobs:
             git pull --ff-only origin "$BRANCH"
             test -f .env || { echo "Create a UAT-specific .env in $UAT_DIR first." >&2; exit 1; }
 
-            npm ci
+            if [ -f package-lock.json ]; then
+              npm ci
+            else
+              npm install --no-package-lock
+            fi
 
             for service in abccqms-uat kahoot-uat japanqms-uat ukqms-uat; do
               pm2 delete "$service" >/dev/null 2>&1 || true
