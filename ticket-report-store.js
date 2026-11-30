@@ -155,12 +155,11 @@ function createTicketReportStore(config) {
     await writeQueue;
     await ensureSchema();
     return withConnection(async (connection) => {
-      const result = await connection.execute(SELECT_TICKETS_SQL, {
-        environment: config.environment,
-        fromDate,
-        toDate,
-        outFormat: oracledb.OUT_FORMAT_OBJECT,
-      });
+      const result = await connection.execute(
+        SELECT_TICKETS_SQL,
+        { environment: config.environment, fromDate, toDate },
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
       return result.rows || [];
     });
   }
