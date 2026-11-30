@@ -31,6 +31,18 @@ jobs:
 
             cd /home/ubuntu/ukqms
 
+            if [ -e package-lock.json ] && ! git ls-files --error-unmatch package-lock.json >/dev/null 2>&1; then
+              backup_dir="$HOME/ukqms-deploy-backups"
+              mkdir -p "$backup_dir"
+              backup_path="$backup_dir/package-lock.json-$(date +%Y%m%d%H%M%S)-$"
+              if [ -e "$backup_path" ]; then
+                echo "Backup path already exists: $backup_path" >&2
+                exit 1
+              fi
+              mv -- package-lock.json "$backup_path"
+              echo "Preserved untracked package-lock.json at $backup_path"
+            fi
+
             git pull --ff-only origin main
 
             npm ci
