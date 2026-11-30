@@ -81,7 +81,7 @@ if (!REPORT_ADMIN) console.warn('[security] REPORT_ADMIN is not configured; repo
 const COUNTER_COUNT = 10;
 const COUNTER_NAMES = { 1: 'ID DESK', 2: 'Manager', 9: 'Counter 9', 10: 'Counter 10' };
 const ONLINE_MS = 45 * 1000;
-const STATUSES = new Set(['WAITING', 'CALLED', 'HELD', 'RETURNED', 'DONE', 'AWAY', 'CANCELLED']);
+const STATUSES = new Set(['WAITING', 'CALLED', 'HELD', 'RETURNED', 'DONE', 'AWAY', 'CANCELLED', 'REJECT']);
 const TOKEN_RE = /^v_[a-z0-9]{10,40}$/;
 const ENTRY_RE = /^\d{8}-[0-9a-f]{8}$/;
 const ID_RE = /^[0-9a-f]{12}$/;
@@ -439,8 +439,8 @@ function formatReportTime(value) {
 }
 function formatDuration(start, end) {
   if (start == null || end == null) return '';
-  const minutes = Math.max(0, Math.round((end - start) / 60000));
-  return String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
+  const seconds = Math.max(0, Math.round((end - start) / 1000));
+  return String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
 }
 function formatTicketReport(row) {
   const issuedAt = Number(row.ISSUED_AT_MS);
@@ -461,7 +461,7 @@ function formatTicketReport(row) {
     counterNo: row.COUNTER_NO == null ? '' : Number(row.COUNTER_NO),
     completedAt: formatReportTime(completedAt),
     serviceTime: formatDuration(firstCalledAt, completedAt),
-    status: String(row.STATUS),
+    status: String(row.STATUS) === 'REJECT' ? 'Reject' : String(row.STATUS),
   };
 }
 function requireReportAuth(req, res) {
@@ -535,10 +535,9 @@ router.post('/api/reports/tickets.csv', express.json({ limit: '2kb' }), async (r
   const tickets = await loadReportTickets(req, res);
   if (!tickets) return;
   const columns = [
-    ['Date', 'date'], ['Country', 'country'], ['Ticket number', 'number'],
-    ['Issued (HH:mm)', 'issuedAt'], ['First called (HH:mm)', 'calledAt'], ['Waiting (HH:mm)', 'waitingTime'],
-    ['Counter number', 'counterNo'], ['Completed (HH:mm)', 'completedAt'],
-    ['Service time (HH:mm)', 'serviceTime'], ['Status', 'status'],
+    ['Date', 'date'], ['Token', 'ticket'], ['Counter', 'counterNo'], ['Issued', 'issuedAt'],
+    ['Waiting time', 'waitingTime'], ['Called', 'calledAt'], ['Served', 'serviceTime'],
+    ['Completed', 'completedAt'], ['Status', 'status'],
   ];
   const csvCell = (value) => {
     let text = value == null ? '' : String(value);
@@ -1042,6 +1041,20 @@ io.on('connection', (socket) => {
     v.status = 'DONE';
     v.completedAt = Date.now();
     if (state.counters[String(c)] === v.id) state.counters[String(c)] = null;
+    scheduleSave();
+    persistTicketReport(v);
+    broadcast(false);
+  }));
+  on(socket, 'admin-reject', adminOnly((c, p) => {
+    const v = visitorById(p);
+    if (!v) return aErr('err_not_found');
+    if (!['WAITING', 'CALLED', 'HELD', 'RETURNED', 'AWAY'].includes(v.status)) return aErr('err_bad_state');
+    if (v.status === 'CALLED') {
+      if (v.assignedCounter !== c) return aErr('err_wrong_counter');
+      if (state.counters[String(c)] === v.id) state.counters[String(c)] = null;
+    }
+    v.status = 'REJECT';
+    v.completedAt = Date.now();
     scheduleSave();
     persistTicketReport(v);
     broadcast(false);

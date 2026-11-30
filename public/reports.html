@@ -2,81 +2,114 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex">
-  <title>UKQMS ticket report</title>
+  <meta name="theme-color" content="#0033A0">
+  <title>UKQMS Reports</title>
   <style>
-    :root{font:16px system-ui,sans-serif;color:#172033;background:#f5f7fa}
-    *{box-sizing:border-box}
+    :root{--primary:#0033A0;--primary-50:#E8EEF9;--success-strong:#00873A;--danger:#D32F2F;--danger-50:#FDECEC;--bg:#F5F7FA;--surface:#fff;--text:#1A1A1A;--muted:#566174;--border:#E1E6EE;--neutral-100:#EEF1F6;--sh:0 4px 16px rgba(15,30,76,.08);--font:-apple-system,BlinkMacSystemFont,"Inter","Pretendard","Noto Sans KR","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
     [hidden]{display:none!important}
-    body{margin:0;padding:24px}
-    main{max-width:1180px;margin:auto}
-    h1{margin:0 0 18px;font-size:26px}
-    form,.table-wrap{padding:18px;background:#fff;border:1px solid #dfe5ed;border-radius:12px}
-    form{display:grid;grid-template-columns:repeat(4,minmax(120px,1fr));gap:12px;align-items:end}
-    label{display:grid;gap:6px;font-weight:650}
-    input,button{height:42px;padding:0 10px;border:1px solid #bac5d3;border-radius:8px;font:inherit}
-    input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#0033a0}
-    button{background:#0033a0;color:#fff;border:0;font-weight:700;cursor:pointer}
-    button:disabled{opacity:.55;cursor:wait}
-    .actions{display:flex;gap:8px;flex-wrap:wrap}
-    #loginPanel{max-width:480px;margin:10vh auto}
-    #loginForm{grid-template-columns:1fr}
-    #message,#loginMessage{min-height:24px;margin:12px 0}
-    .table-wrap{overflow:auto;padding:0}
-    table{width:100%;border-collapse:collapse;white-space:nowrap}
-    th,td{padding:10px 12px;border-bottom:1px solid #e4e9f0;text-align:left}
-    th{background:#eef2f8;font-size:13px}
-    @media(max-width:760px){body{padding:14px}form#filters{grid-template-columns:1fr 1fr}.actions{grid-column:1/-1}}
-    @media(max-width:420px){form#filters{grid-template-columns:1fr}}
+    body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--text);font-family:var(--font);font-size:16px;line-height:1.4;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+    button,input{font:inherit;touch-action:manipulation}
+    .hdr{position:sticky;top:0;z-index:30;background:var(--surface);border-bottom:1px solid var(--border);padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .hdr-l,.hdr-r,.brand,.head-actions{display:flex;align-items:center;gap:10px;min-width:0}
+    .brand{font-size:20px;font-weight:800;color:var(--primary);white-space:nowrap}
+    .logo{width:44px;height:44px;border-radius:12px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px}
+    .iconbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:14px;font-weight:700;text-decoration:none;cursor:pointer}
+    main{max-width:1040px;margin:0 auto;padding:16px;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:20px;box-shadow:var(--sh);overflow:hidden;margin-bottom:16px}
+    .q-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 16px}
+    .q-h h1,.q-h h2{margin:0;font-size:20px;font-weight:800}
+    .filters{display:grid;grid-template-columns:repeat(3,minmax(130px,1fr));gap:12px;padding:0 16px 16px;align-items:end}
+    label{display:grid;gap:6px;font-weight:700;font-size:14px}
+    input{min-width:0;height:44px;padding:0 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text)}
+    button{min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--primary);color:#fff;font-weight:700;cursor:pointer}
+    button:disabled{opacity:.5;cursor:wait}
+    .danger{background:var(--danger)}
+    .table-wrap{overflow:auto}
+    table{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}
+    th,td{padding:10px 12px;border-bottom:1px solid var(--border);text-align:left}
+    th{background:var(--neutral-100);color:var(--muted);font-size:13px;font-weight:800}
+    .filters-row th{background:var(--surface);padding-top:6px;padding-bottom:10px}
+    .filters-row input{width:100%;height:34px;padding:0 8px;font-size:13px}
+    .th-title{display:flex;align-items:center;gap:8px}
+    .th-title input[type=checkbox],.select-cell input{width:18px;height:18px;margin:0;accent-color:var(--primary)}
+    .select-cell{display:flex;align-items:center;gap:8px}
+    #message,#loginMessage{min-height:22px;margin:0;padding:0 16px 14px;color:var(--muted);font-weight:600}
+    .login{position:fixed;inset:0;z-index:70;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
+    .lcard{width:100%;max-width:380px;background:var(--surface);border:1px solid var(--border);border-radius:24px;padding:28px 24px;box-shadow:var(--sh)}
+    .lcard h1{margin:0 0 20px;text-align:center;font-size:22px;font-weight:800;color:var(--primary)}
+    .lcard label{margin-bottom:14px}
+    .lcard input{width:100%;height:52px;padding:0 14px;font-size:17px}
+    .lcard button{width:100%;height:52px;font-size:17px}
+    @media(min-width:1024px){.hdr{padding-left:32px;padding-right:32px}.brand .name{display:inline}main{padding:24px 32px}.q-h{padding:20px 24px}.filters{padding:0 24px 20px}}
+    @media(max-width:700px){.filters{grid-template-columns:1fr 1fr}.filters .actions{grid-column:1/-1}.hdr{padding-left:12px;padding-right:12px}.brand .name{display:none}.table-wrap{margin:0}}
+    @media(max-width:420px){.filters{grid-template-columns:1fr}.filters .actions{grid-column:auto}.iconbtn{padding:0 10px}}
   </style>
 </head>
 <body data-base="__BASE__" data-today="__TODAY__">
-  <main>
-    <section id="loginPanel">
-      <h1>UKQMS report login</h1>
+  <section id="loginPanel" class="login">
+    <div class="lcard">
+      <h1>UKQMS Reports</h1>
       <form id="loginForm">
         <label>Report administrator password
           <input id="password" type="password" autocomplete="current-password" required>
         </label>
-        <button id="loginButton" type="submit">Continue to report</button>
+        <button id="loginButton" type="submit">Continue</button>
       </form>
       <p id="loginMessage" role="status" aria-live="polite"></p>
-    </section>
-    <section id="reportPanel" hidden>
-      <h1>UKQMS ticket report</h1>
-      <form id="filters">
-        <label>From
-          <input id="from" type="date" required>
-        </label>
-        <label>To
-          <input id="to" type="date" required>
-        </label>
-        <div class="actions">
+    </div>
+  </section>
+  <header id="reportHeader" class="hdr" hidden>
+    <div class="hdr-l"><div class="brand"><span class="logo">QMS</span><span class="name">UKQMS Reports</span></div></div>
+    <div class="hdr-r">
+      <a class="iconbtn" href="__BASE__/admin">Admin</a>
+      <button id="logout" class="iconbtn" type="button">Log out</button>
+    </div>
+  </header>
+  <main id="reportMain" hidden>
+    <section class="card">
+      <div class="q-h"><h1>Ticket report</h1></div>
+      <form id="filters" class="filters">
+        <label>From<input id="from" type="date" required></label>
+        <label>To<input id="to" type="date" required></label>
+        <div class="head-actions actions">
           <button id="load" type="submit">Show report</button>
           <button id="export" type="button">Export CSV</button>
-          <button id="delete" type="button" disabled>Delete selected (0)</button>
+          <button id="delete" class="danger" type="button" disabled>Delete selected (0)</button>
         </div>
       </form>
       <p id="message" role="status" aria-live="polite"></p>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th><input id="selectAll" type="checkbox" aria-label="Select all tickets"></th>
-              <th>Date</th><th>Ticket</th><th>Issued (HH:mm)</th><th>First called (HH:mm)</th>
-              <th>Waiting (HH:mm)</th><th>Counter</th><th>Completed (HH:mm)</th><th>Service time (HH:mm)</th><th>Status</th>
-            </tr>
-          </thead>
-          <tbody id="tickets"></tbody>
-        </table>
-      </div>
+    </section>
+    <section class="card table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th><div class="th-title"><input id="selectAll" type="checkbox" aria-label="Select all filtered rows"><span>Date</span></div></th>
+            <th>Token</th><th>Counter</th><th>Issued</th><th>Waiting time</th><th>Called</th><th>Served</th><th>Completed</th><th>Status</th>
+          </tr>
+          <tr class="filters-row">
+            <th><input type="search" data-filter="date" aria-label="Filter date"></th>
+            <th><input type="search" data-filter="ticket" aria-label="Filter token"></th>
+            <th><input type="search" data-filter="counterNo" aria-label="Filter counter"></th>
+            <th><input type="search" data-filter="issuedAt" aria-label="Filter issued time"></th>
+            <th><input type="search" data-filter="waitingTime" aria-label="Filter waiting time"></th>
+            <th><input type="search" data-filter="calledAt" aria-label="Filter called time"></th>
+            <th><input type="search" data-filter="serviceTime" aria-label="Filter served time"></th>
+            <th><input type="search" data-filter="completedAt" aria-label="Filter completed time"></th>
+            <th><input type="search" data-filter="status" aria-label="Filter status"></th>
+          </tr>
+        </thead>
+        <tbody id="tickets"></tbody>
+      </table>
     </section>
   </main>
   <script>
     const base = document.body.dataset.base;
     const loginPanel = document.getElementById('loginPanel');
-    const reportPanel = document.getElementById('reportPanel');
+    const reportHeader = document.getElementById('reportHeader');
+    const reportMain = document.getElementById('reportMain');
     const loginForm = document.getElementById('loginForm');
     const password = document.getElementById('password');
     const loginMessage = document.getElementById('loginMessage');
@@ -90,18 +123,22 @@
     const deleteButton = document.getElementById('delete');
     const selectAll = document.getElementById('selectAll');
     const tbody = document.getElementById('tickets');
-    const columns = ['date', 'ticket', 'issuedAt', 'calledAt', 'waitingTime', 'counterNo', 'completedAt', 'serviceTime', 'status'];
+    const filterInputs = Array.from(document.querySelectorAll('[data-filter]'));
+    const columns = [
+      ['date', 'date'], ['ticket', 'ticket'], ['counterNo', 'counterNo'], ['issuedAt', 'issuedAt'],
+      ['waitingTime', 'waitingTime'], ['calledAt', 'calledAt'], ['serviceTime', 'serviceTime'],
+      ['completedAt', 'completedAt'], ['status', 'status'],
+    ];
     let reportToken = '';
+    let tickets = [];
+    let visibleTickets = [];
+    const selected = new Set();
     from.value = document.body.dataset.today;
     to.value = document.body.dataset.today;
 
     async function readError(response) {
-      try {
-        const error = await response.json();
-        return error.message || 'Request failed.';
-      } catch (_) {
-        return 'Request failed.';
-      }
+      try { const error = await response.json(); return error.message || 'Request failed.'; }
+      catch (_) { return 'Request failed.'; }
     }
     async function request(url, extra) {
       const response = await fetch(base + url, {
@@ -113,12 +150,45 @@
       return response;
     }
     function updateSelection() {
-      const boxes = Array.from(tbody.querySelectorAll('input[type="checkbox"]'));
-      const selected = boxes.filter((box) => box.checked).length;
-      deleteButton.disabled = selected === 0;
-      deleteButton.textContent = 'Delete selected (' + selected + ')';
-      selectAll.checked = boxes.length > 0 && selected === boxes.length;
-      selectAll.indeterminate = selected > 0 && selected < boxes.length;
+      const selectedVisible = visibleTickets.filter((ticket) => selected.has(ticket.id)).length;
+      deleteButton.disabled = selected.size === 0;
+      deleteButton.textContent = 'Delete selected (' + selected.size + ')';
+      selectAll.checked = visibleTickets.length > 0 && selectedVisible === visibleTickets.length;
+      selectAll.indeterminate = selectedVisible > 0 && selectedVisible < visibleTickets.length;
+    }
+    function renderRows() {
+      tbody.replaceChildren(...visibleTickets.map((ticket) => {
+        const row = document.createElement('tr');
+        columns.forEach(([key]) => {
+          const cell = document.createElement('td');
+          if (key === 'date') {
+            const wrapper = document.createElement('label');
+            wrapper.className = 'select-cell';
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.dataset.id = ticket.id;
+            checkbox.checked = selected.has(ticket.id);
+            checkbox.setAttribute('aria-label', 'Select ticket ' + ticket.ticket);
+            wrapper.appendChild(checkbox);
+            wrapper.appendChild(document.createTextNode(ticket.date));
+            cell.appendChild(wrapper);
+          } else {
+            cell.textContent = ticket[key] == null ? '' : String(ticket[key]);
+          }
+          row.appendChild(cell);
+        });
+        return row;
+      }));
+      updateSelection();
+      message.textContent = visibleTickets.length + ' of ' + tickets.length + ' tickets shown.';
+    }
+    function applyFilters() {
+      const queries = filterInputs.map((input) => input.value.trim().toLowerCase());
+      visibleTickets = tickets.filter((ticket) => filterInputs.every((input, index) => {
+        const query = queries[index];
+        return !query || String(ticket[input.dataset.filter] == null ? '' : ticket[input.dataset.filter]).toLowerCase().includes(query);
+      }));
+      renderRows();
     }
     async function loadTickets() {
       loadButton.disabled = true;
@@ -126,24 +196,9 @@
       try {
         const response = await request('/api/reports/tickets');
         const data = await response.json();
-        tbody.replaceChildren(...data.tickets.map((ticket) => {
-          const row = document.createElement('tr');
-          const selectCell = document.createElement('td');
-          const checkbox = document.createElement('input');
-          checkbox.type = 'checkbox';
-          checkbox.value = ticket.id;
-          checkbox.setAttribute('aria-label', 'Select ticket ' + ticket.ticket);
-          selectCell.appendChild(checkbox);
-          row.appendChild(selectCell);
-          columns.forEach((key) => {
-            const cell = document.createElement('td');
-            cell.textContent = ticket[key] == null ? '' : String(ticket[key]);
-            row.appendChild(cell);
-          });
-          return row;
-        }));
-        updateSelection();
-        message.textContent = data.tickets.length + ' ticket(s).';
+        tickets = data.tickets;
+        selected.clear();
+        applyFilters();
       } catch (error) {
         message.textContent = error.message || 'Could not load report.';
       } finally {
@@ -161,11 +216,12 @@
           body: JSON.stringify({ password: password.value }),
         });
         if (!response.ok) throw new Error(await readError(response));
-        const data = await response.json();
-        reportToken = data.token;
+        const result = await response.json();
+        reportToken = result.token;
         password.value = '';
         loginPanel.hidden = true;
-        reportPanel.hidden = false;
+        reportHeader.hidden = false;
+        reportMain.hidden = false;
         await loadTickets();
       } catch (error) {
         loginMessage.textContent = error.message || 'Could not sign in.';
@@ -173,17 +229,32 @@
         loginButton.disabled = false;
       }
     });
-    form.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      await loadTickets();
-    });
+    form.addEventListener('submit', async (event) => { event.preventDefault(); await loadTickets(); });
+    filterInputs.forEach((input) => input.addEventListener('input', applyFilters));
     selectAll.addEventListener('change', () => {
-      tbody.querySelectorAll('input[type="checkbox"]').forEach((box) => { box.checked = selectAll.checked; });
+      visibleTickets.forEach((ticket) => selectAll.checked ? selected.add(ticket.id) : selected.delete(ticket.id));
+      renderRows();
+    });
+    tbody.addEventListener('change', (event) => {
+      const checkbox = event.target.closest('input[type="checkbox"][data-id]');
+      if (!checkbox) return;
+      if (checkbox.checked) selected.add(checkbox.dataset.id);
+      else selected.delete(checkbox.dataset.id);
       updateSelection();
     });
-    tbody.addEventListener('change', updateSelection);
+    document.getElementById('logout').addEventListener('click', () => {
+      reportToken = '';
+      tickets = [];
+      visibleTickets = [];
+      selected.clear();
+      tbody.replaceChildren();
+      reportHeader.hidden = true;
+      reportMain.hidden = true;
+      loginPanel.hidden = false;
+      password.focus();
+    });
     deleteButton.addEventListener('click', async () => {
-      const ids = Array.from(tbody.querySelectorAll('input[type="checkbox"]:checked')).map((box) => box.value);
+      const ids = Array.from(selected);
       if (!ids.length || !window.confirm('Delete ' + ids.length + ' selected report row(s)? This cannot be undone.')) return;
       deleteButton.disabled = true;
       message.textContent = 'Deleting selected rows...';
@@ -198,27 +269,24 @@
         updateSelection();
       }
     });
-    exportButton.addEventListener('click', async () => {
-      exportButton.disabled = true;
-      message.textContent = 'Preparing CSV...';
-      try {
-        const response = await request('/api/reports/tickets.csv');
-        const url = URL.createObjectURL(await response.blob());
-        const link = document.createElement('a');
-        const now = new Date();
-        const pad = (value, size) => String(value).padStart(size || 2, '0');
-        const stamp = String(now.getFullYear()) + pad(now.getMonth() + 1) + pad(now.getDate()) + '-' +
-          pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds()) + pad(now.getMilliseconds(), 3);
-        link.href = url;
-        link.download = 'ukqms-report-' + stamp + '.csv';
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-        message.textContent = 'CSV downloaded.';
-      } catch (error) {
-        message.textContent = error.message || 'Could not export CSV.';
-      } finally {
-        exportButton.disabled = false;
-      }
+    exportButton.addEventListener('click', () => {
+      const labels = ['Date', 'Token', 'Counter', 'Issued', 'Waiting time', 'Called', 'Served', 'Completed', 'Status'];
+      const cell = (value) => {
+        let text = value == null ? '' : String(value);
+        if (/^[\t\r\n ]*[=+\-@]/.test(text)) text = '\'' + text;
+        return '"' + text.replace(/"/g, '""') + '"';
+      };
+      const csv = [labels.map(cell).join(','), ...visibleTickets.map((ticket) => columns.map(([, key]) => cell(ticket[key])).join(','))].join('\r\n');
+      const url = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      const now = new Date();
+      const pad = (value, size) => String(value).padStart(size || 2, '0');
+      const stamp = String(now.getFullYear()) + pad(now.getMonth() + 1) + pad(now.getDate()) + '-' + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds()) + pad(now.getMilliseconds(), 3);
+      link.href = url;
+      link.download = 'ukqms-report-' + stamp + '.csv';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      message.textContent = 'CSV downloaded.';
     });
   </script>
 </body>

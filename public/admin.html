@@ -75,6 +75,7 @@ main{max-width:1040px;margin:0 auto;padding:16px;padding-bottom:calc(112px + env
 .ab.hold,.ab.ret{background:var(--surface);color:var(--text);border:1.5px solid var(--border)}
 .ab.hold svg{color:var(--warning-strong)}
 .ab.done{background:var(--primary);color:#fff}
+.ab.reject{background:var(--danger-50);color:var(--danger);border:1.5px solid var(--danger)}
 .ab.dim{opacity:.4}
 .ab.fx{flex:none;width:52px;padding:0;background:var(--danger-50);color:var(--danger)}
 .ab.fx.off{width:auto;padding:0 16px}
@@ -398,6 +399,9 @@ kbd{display:none;font:700 14px var(--font);padding:2px 7px;border-radius:6px;bac
       fo.appendChild(h('span', null, t('btn_force_close')));
       fo.setAttribute('data-action', 'force'); fo.setAttribute('data-id', v.id); act.appendChild(fo);
     }
+    if (['WAITING', 'CALLED', 'HELD', 'RETURNED', 'AWAY'].includes(v.status)) {
+      act.appendChild(btn('reject', 'x', t('btn_reject'), 'reject', v.id, false));
+    }
     row.appendChild(act);
 
     return row;
@@ -454,6 +458,10 @@ kbd{display:none;font:700 14px var(--font);padding:2px 7px;border-radius:6px;bac
     if (a === 'call') tryCall('admin-call', { id: id });
     else if (a === 'hold') socket.emit('admin-hold', { id: id });
     else if (a === 'done') socket.emit('admin-done', { id: id });
+    else if (a === 'reject') {
+      var rejected = visitors.filter(function (v) { return v.id === id; })[0];
+      if (rejected && confirm(t('reject_confirm', { n: rejected.label }))) socket.emit('admin-reject', { id: id });
+    }
     else if (a === 'force') {
       var fv = visitors.filter(function (x) { return x.id === id; })[0];
       if (confirm(t(fv && fv.status !== 'CALLED' ? 'force_close_confirm_off' : 'force_close_confirm'))) socket.emit('admin-force-close', { id: id });
