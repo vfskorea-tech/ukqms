@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Database connection check</title>
+  <style>
+    body{font:16px system-ui,sans-serif;max-width:480px;margin:48px auto;padding:0 20px;color:#172033}
+    h1{font-size:24px}
+    label{display:block;margin:20px 0 8px}
+    input,button{box-sizing:border-box;width:100%;padding:12px;border:1px solid #bbc4d0;border-radius:8px;font:inherit}
+    button{margin-top:12px;background:#0033a0;color:white;border:0;font-weight:700;cursor:pointer}
+    button:disabled{opacity:.6;cursor:wait}
+    #result{min-height:24px;margin-top:18px}
+  </style>
+</head>
+<body>
+  <h1>Database connection check</h1>
+  <p>Enter the UKQMS admin password to test the Oracle DB connection.</p>
+  <form id="check-form">
+    <label for="password">UKQMS admin password</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <button id="submit" type="submit">Check connection</button>
+  </form>
+  <p id="result" role="status" aria-live="polite"></p>
+  <script>
+    const form = document.getElementById('check-form');
+    const password = document.getElementById('password');
+    const button = document.getElementById('submit');
+    const result = document.getElementById('result');
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      button.disabled = true;
+      result.textContent = 'Connecting...';
+      try {
+        const response = await fetch('__BASE__/api/db-check', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: password.value }),
+        });
+        const data = await response.json();
+        result.textContent = data.ok ? `Connected as ${data.user}.` : data.message;
+      } catch {
+        result.textContent = 'Request failed. Check that the UKQMS server is reachable.';
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

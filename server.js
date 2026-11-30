@@ -3,9 +3,11 @@ const fs = require('fs');
 const path = require('path');
 const http = require('http');
 const crypto = require('crypto');
+const os = require('os');
 const express = require('express');
 const { Server } = require('socket.io');
 const webPush = require('web-push');
+const { createTicketReportStore } = require('./ticket-report-store');
 
 const ENV_PATH = path.join(__dirname, '.env');
 function parseEnv(text) {
@@ -29,6 +31,7 @@ const env = (k, d) => process.env[k] !== undefined ? process.env[k] : fileEnv[k]
 
 const PORT = parseInt(env('PORT', '3003'), 10) || 3003;
 const ADMIN_PASSWORD = env('ADMIN_PASSWORD', 'counter');
+const REPORT_ADMIN = env('REPORT_ADMIN', '');
 const TRUST_PROXY = env('TRUST_PROXY', '0') === '1';
 const TZ_OFFSET_MIN = parseInt(env('TZ_OFFSET_MIN', '540'), 10);
 const STATE_PATH = path.join(__dirname, 'state.json');
@@ -38,6 +41,15 @@ const DEFAULT_PP_SEC = parseInt(env('DEFAULT_SEC_PER_PERSON', '240'), 10) || 240
 const SUPPORT_PHONE = env('SUPPORT_PHONE', '');
 const SUPPORT_HOURS = env('SUPPORT_HOURS', '');
 const BASE = normalizeBase(env('BASE_PATH', '/ukqms'));
+const REPORT_ENVIRONMENT = BASE === '/uat' ? 'UAT' : 'PROD';
+const ticketReportStore = createTicketReportStore({
+  user: env('DB_USER', 'APPUSER'),
+  password: env('DB_PASSWORD', ''),
+  connectString: env('DB_CONNECT_STRING', ''),
+  configDir: env('TNS_ADMIN', path.join(os.homedir(), 'wallet')).replace(/^~(?=\/|$)/, os.homedir()),
+  walletPassword: env('DB_WALLET_PASSWORD', ''),
+  environment: REPORT_ENVIRONMENT,
+});
 
 function normalizeBase(b) {
   let s = String(b == null ? '' : b).trim();
@@ -64,11 +76,12 @@ if (!ENTRY_SECRET) {
   } catch (e) { console.warn('[env] could not persist ENTRY_SECRET:', e.message); }
 }
 if (ADMIN_PASSWORD === 'counter') console.warn('[security] ADMIN_PASSWORD is the default "counter"');
+if (!REPORT_ADMIN) console.warn('[security] REPORT_ADMIN is not configured; report login is disabled');
 
 const COUNTER_COUNT = 10;
 const COUNTER_NAMES = { 1: 'ID DESK', 2: 'Manager', 9: 'Counter 9', 10: 'Counter 10' };
 const ONLINE_MS = 45 * 1000;
-const STATUSES = new Set(['WAITING', 'CALLED', 'HELD', 'RETURNED', 'DONE', 'AWAY', 'CANCELLED']);
+const STATUSES = new Set(['WAITING', 'CALLED', 'HELD', 'RETURNED', 'DONE', 'AWAY', 'CANCELLED', 'REJECT']);
 const TOKEN_RE = /^v_[a-z0-9]{10,40}$/;
 const ENTRY_RE = /^\d{8}-[0-9a-f]{8}$/;
 const ID_RE = /^[0-9a-f]{12}$/;
@@ -107,6 +120,9 @@ function makeLimiter(max, windowMs) {
 }
 const joinLimiter = makeLimiter(10, 60 * 1000);
 const loginLimiter = makeLimiter(10, 60 * 1000);
+const dbCheckLimiter = makeLimiter(5, 60 * 1000);
+const reportLimiter = makeLimiter(20, 60 * 1000);
+const reportLoginLimiter = makeLimiter(5, 60 * 1000);
 
 function adminSig(exp) {
   return crypto.createHmac('sha256', ENTRY_SECRET + '|' + ADMIN_PASSWORD).update('admin|' + exp).digest('hex');
@@ -122,6 +138,21 @@ function checkAdminToken(t) {
   const exp = Number(t.slice(0, i));
   if (!Number.isFinite(exp) || exp < Date.now()) return false;
   return safeEqual(t.slice(i + 1), adminSig(exp));
+}
+function reportSig(exp) {
+  return crypto.createHmac('sha256', ENTRY_SECRET + '|' + REPORT_ADMIN).update('report|' + exp).digest('hex');
+}
+function makeReportToken() {
+  const exp = Date.now() + ADMIN_SESSION_MS;
+  return exp + '.' + reportSig(exp);
+}
+function checkReportToken(t) {
+  if (!REPORT_ADMIN || typeof t !== 'string' || t.length > 120) return false;
+  const i = t.indexOf('.');
+  if (i < 1) return false;
+  const exp = Number(t.slice(0, i));
+  if (!Number.isFinite(exp) || exp < Date.now()) return false;
+  return safeEqual(t.slice(i + 1), reportSig(exp));
 }
 
 function todayKey() {
@@ -157,8 +188,10 @@ function sanitizeVisitor(v) {
     id: v.id, sessionToken: v.sessionToken,
     country: typeof v.country === 'string' && COUNTRY_RE.test(v.country) ? v.country : '',
     number: v.number, status: v.status, joinedAt: v.joinedAt,
+    issuedAt: n(v.issuedAt) || v.joinedAt,
     aheadAtJoin: Number.isInteger(v.aheadAtJoin) && v.aheadAtJoin >= 0 ? v.aheadAtJoin : 0,
     calledAt: n(v.calledAt), heldAt: n(v.heldAt), returnedAt: n(v.returnedAt),
+    firstCalledAt: n(v.firstCalledAt) || n(v.calledAt),
     completedAt: n(v.completedAt), steppedAt: n(v.steppedAt),
     assignedCounter: Number.isInteger(v.assignedCounter) && v.assignedCounter >= 1 && v.assignedCounter <= COUNTER_COUNT ? v.assignedCounter : null,
     lastPing: 0,
@@ -357,6 +390,7 @@ function sendPage(name) {
       res.setHeader('Cache-Control', 'no-store');
       res.type('html').send(html
         .split('__BASE__').join(BASE)
+        .split('__TODAY__').join(todayKey().replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3'))
         .split('__COUNTRIES__').join(COUNTRIES.join(','))
         .split('__SUPPORT_PHONE__').join(escAttr(SUPPORT_PHONE))
         .split('__SUPPORT_HOURS__').join(escAttr(SUPPORT_HOURS)));
@@ -366,6 +400,163 @@ function sendPage(name) {
 const router = express.Router();
 router.get('/', sendPage('index.html'));
 router.get('/admin', sendPage('admin.html'));
+router.get('/db-check', sendPage('db-check.html'));
+router.post('/api/db-check', express.json({ limit: '1kb' }), async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (!dbCheckLimiter.hit(req.ip)) return res.status(429).json({ ok: false, message: 'Too many attempts. Try again shortly.' });
+  if (!isObj(req.body) || typeof req.body.password !== 'string' || req.body.password.length > 200 ||
+      !safeEqual(req.body.password, ADMIN_PASSWORD)) {
+    return res.status(401).json({ ok: false, message: 'Invalid UKQMS admin password.' });
+  }
+
+  try {
+    const user = await ticketReportStore.checkConnection();
+    return res.json({ ok: true, user });
+  } catch (error) {
+    console.error('[db-check] Oracle connection failed:', error.message);
+    if (error.message.startsWith('Missing Oracle settings:')) {
+      return res.status(503).json({ ok: false, message: error.message });
+    }
+    return res.status(503).json({ ok: false, message: 'Oracle connection failed. Check server logs.' });
+  }
+});
+router.get('/reports', sendPage('reports.html'));
+
+function isReportDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+function isReportRange(from, to) {
+  if (!isReportDate(from) || !isReportDate(to) || from > to) return false;
+  return Date.parse(`${to}T00:00:00.000Z`) - Date.parse(`${from}T00:00:00.000Z`) <= 365 * DAY_MS;
+}
+function formatReportTime(value) {
+  if (value == null) return '';
+  const timestamp = Number(value);
+  if (!Number.isFinite(timestamp)) return '';
+  return new Date(timestamp + TZ_OFFSET_MIN * 60000).toISOString().slice(11, 16);
+}
+function formatDuration(start, end) {
+  if (start == null || end == null) return '';
+  const seconds = Math.max(0, Math.round((end - start) / 1000));
+  return String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
+}
+function formatTicketReport(row) {
+  const issuedAt = Number(row.ISSUED_AT_MS);
+  const firstCalledAt = row.FIRST_CALLED_AT_MS == null ? null : Number(row.FIRST_CALLED_AT_MS);
+  const completedAt = row.COMPLETED_AT_MS == null ? null : Number(row.COMPLETED_AT_MS);
+  const country = String(row.COUNTRY_CODE).trim();
+  const number = Number(row.TICKET_NUMBER);
+  const date = String(row.TICKET_DATE);
+  return {
+    id: String(row.TICKET_ID),
+    date: date.slice(0, 4) + '-' + date.slice(4, 6) + '-' + date.slice(6, 8),
+    country,
+    number,
+    ticket: country + number,
+    issuedAt: formatReportTime(issuedAt),
+    calledAt: formatReportTime(firstCalledAt),
+    waitingTime: formatDuration(issuedAt, firstCalledAt),
+    counterNo: row.COUNTER_NO == null ? '' : Number(row.COUNTER_NO),
+    completedAt: formatReportTime(completedAt),
+    serviceTime: formatDuration(firstCalledAt, completedAt),
+    status: String(row.STATUS) === 'REJECT' ? 'Reject' : String(row.STATUS),
+  };
+}
+function requireReportAuth(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (!reportLimiter.hit(req.ip)) {
+    res.status(429).json({ ok: false, message: 'Too many attempts. Try again shortly.' });
+    return false;
+  }
+  if (!REPORT_ADMIN) {
+    res.status(503).json({ ok: false, message: 'REPORT_ADMIN is not configured on the server.' });
+    return false;
+  }
+  if (!isObj(req.body) || !checkReportToken(req.body.token)) {
+    res.status(401).json({ ok: false, message: 'Report login required.' });
+    return false;
+  }
+  return true;
+}
+async function loadReportTickets(req, res) {
+  if (!requireReportAuth(req, res)) return null;
+  const { from, to } = req.body;
+  if (!isReportRange(from, to)) {
+    res.status(400).json({ ok: false, message: 'Choose a valid date range of up to 366 days.' });
+    return null;
+  }
+
+  try {
+    const rows = await ticketReportStore.listTickets(from.replace(/-/g, ''), to.replace(/-/g, ''));
+    return rows.map(formatTicketReport);
+  } catch (error) {
+    console.error('[reports] ticket query failed:', error.message);
+    res.status(503).json({ ok: false, message: 'Report query failed. Check server logs.' });
+    return null;
+  }
+}
+router.post('/api/reports/login', express.json({ limit: '1kb' }), (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (!reportLoginLimiter.hit(req.ip)) {
+    return res.status(429).json({ ok: false, message: 'Too many login attempts. Try again shortly.' });
+  }
+  if (!REPORT_ADMIN) {
+    return res.status(503).json({ ok: false, message: 'REPORT_ADMIN is not configured on the server.' });
+  }
+  if (!isObj(req.body) || typeof req.body.password !== 'string' || req.body.password.length > 200 ||
+      !safeEqual(req.body.password, REPORT_ADMIN)) {
+    return res.status(401).json({ ok: false, message: 'Invalid report password.' });
+  }
+  return res.json({ ok: true, token: makeReportToken() });
+});
+router.post('/api/reports/tickets', express.json({ limit: '2kb' }), async (req, res) => {
+  const tickets = await loadReportTickets(req, res);
+  if (!tickets) return;
+  return res.json({ tickets });
+});
+router.post('/api/reports/tickets/delete', express.json({ limit: '1mb' }), async (req, res) => {
+  if (!requireReportAuth(req, res)) return;
+  const ids = req.body.ids;
+  if (!Array.isArray(ids) || ids.length < 1 || ids.length > 50000 ||
+      !ids.every((id) => typeof id === 'string' && ID_RE.test(id)) || new Set(ids).size !== ids.length) {
+    return res.status(400).json({ ok: false, message: 'Choose valid report rows to delete.' });
+  }
+  try {
+    const hidden = await ticketReportStore.hideTickets(ids);
+    return res.json({ ok: true, hidden });
+  } catch (error) {
+    console.error('[reports] ticket hide failed:', error.message);
+    return res.status(503).json({ ok: false, message: 'Report update failed. Check server logs.' });
+  }
+});
+router.post('/api/reports/tickets.csv', express.json({ limit: '2kb' }), async (req, res) => {
+  const tickets = await loadReportTickets(req, res);
+  if (!tickets) return;
+  const columns = [
+    ['Date', 'date'], ['Token', 'ticket'], ['Counter', 'counterNo'], ['Issued', 'issuedAt'],
+    ['Waiting time', 'waitingTime'], ['Called', 'calledAt'], ['Served', 'serviceTime'],
+    ['Completed', 'completedAt'], ['Status', 'status'],
+  ];
+  const csvCell = (value) => {
+    let text = value == null ? '' : String(value);
+    if (/^[\t\r\n ]*[=+\-@]/.test(text)) text = `'${text}`;
+    return `"${text.replace(/"/g, '""')}"`;
+  };
+  const csv = [
+    columns.map(([label]) => csvCell(label)).join(','),
+    ...tickets.map((ticket) => columns.map(([, key]) => csvCell(ticket[key])).join(',')),
+  ].join('\r\n');
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  const reportNow = new Date(Date.now() + TZ_OFFSET_MIN * 60000);
+  const pad = (value, size) => String(value).padStart(size || 2, '0');
+  const reportStamp = String(reportNow.getUTCFullYear()) + pad(reportNow.getUTCMonth() + 1) + pad(reportNow.getUTCDate()) + '-' +
+    pad(reportNow.getUTCHours()) + pad(reportNow.getUTCMinutes()) + pad(reportNow.getUTCSeconds()) + pad(reportNow.getUTCMilliseconds(), 3);
+  res.setHeader('Content-Disposition', 'attachment; filename="ukqms-report-' + reportStamp + '.csv"');
+  res.setHeader('Cache-Control', 'no-store');
+  return res.send(`\uFEFF${csv}`);
+});
 router.get('/staff', sendPage('staff.html'));
 router.get('/q/:token', (req, res) => {
   if (!TOKEN_RE.test(req.params.token)) return res.status(404).type('text/plain').send('Not found');
@@ -515,7 +706,8 @@ function createVisitor(country) {
   const ahead = state.visitors.filter((x) => x.status === 'WAITING').length;
   const v = {
     id: newId(), sessionToken: newToken(), country, number: state.seqs[country], status: 'WAITING',
-    joinedAt: now, aheadAtJoin: ahead, calledAt: null, heldAt: null, returnedAt: null, completedAt: null, steppedAt: null,
+    joinedAt: now, issuedAt: now, aheadAtJoin: ahead, calledAt: null, firstCalledAt: null,
+    heldAt: null, returnedAt: null, completedAt: null, steppedAt: null,
     assignedCounter: null, lastPing: now,
     checklist: { reservation_check: false, checklist: false, additional_docs: false, extra_service: false }, reservationChecked: false, extraService: '',
   };
@@ -523,8 +715,56 @@ function createVisitor(country) {
   byToken.set(v.sessionToken, v);
   byId.set(v.id, v);
   scheduleSave();
+  persistTicketReport(v);
   return v;
 }
+// shortcut: failed writes retry in memory and from today's state on restart; a durable outbox is needed for outages spanning a midnight restart.
+const pendingTicketReports = new Map();
+let reportRetryTimer = null;
+let flushingTicketReports = false;
+async function flushTicketReports() {
+  if (flushingTicketReports) return;
+  flushingTicketReports = true;
+  try {
+    while (pendingTicketReports.size) {
+      const [id, ticket] = pendingTicketReports.entries().next().value;
+      try {
+        await ticketReportStore.saveTicket(ticket);
+        if (pendingTicketReports.get(id) === ticket) pendingTicketReports.delete(id);
+      } catch (error) {
+        console.error(`[report] ticket ${id} save failed:`, error.message);
+        break;
+      }
+    }
+  } finally {
+    flushingTicketReports = false;
+    if (pendingTicketReports.size && !reportRetryTimer) {
+      reportRetryTimer = setTimeout(() => {
+        reportRetryTimer = null;
+        flushTicketReports().catch((error) => console.error('[report] retry failed:', error.message));
+      }, 30000);
+      reportRetryTimer.unref();
+    }
+  }
+}
+function persistTicketReport(v) {
+  const date = new Date(v.issuedAt + TZ_OFFSET_MIN * 60000).toISOString().slice(0, 10).replace(/-/g, '');
+  pendingTicketReports.set(v.id, {
+    id: v.id,
+    environment: REPORT_ENVIRONMENT,
+    dateKey: date,
+    number: v.number,
+    country: v.country,
+    issuedAt: v.issuedAt,
+    firstCalledAt: v.firstCalledAt,
+    completedAt: v.completedAt,
+    counterNo: v.assignedCounter,
+    status: v.status,
+  });
+  flushTicketReports().catch((error) => console.error('[report] flush failed:', error.message));
+}
+for (const v of state.visitors) persistTicketReport(v);
+
 function rejoinQueue(v) {
   const i = state.visitors.indexOf(v);
   if (i >= 0) state.visitors.splice(i, 1);
@@ -547,9 +787,11 @@ function callVisitor(v, c) {
   if (v.status === 'WAITING') recordSample(v, now);
   v.status = 'CALLED';
   v.calledAt = now;
+  if (!v.firstCalledAt) v.firstCalledAt = now;
   v.assignedCounter = c;
   state.counters[String(c)] = v.id;
   scheduleSave();
+  persistTicketReport(v);
   io.to('v:' + v.sessionToken).emit('called', { id: v.id, counter: c });
   broadcast(false);
 }
@@ -610,6 +852,7 @@ io.on('connection', (socket) => {
     v.status = 'RETURNED';
     v.returnedAt = Date.now();
     scheduleSave();
+    persistTicketReport(v);
     io.to('admins').emit('returned', { id: v.id, label: labelOf(v) });
     broadcast(false);
   });
@@ -620,6 +863,7 @@ io.on('connection', (socket) => {
     v.status = 'AWAY';
     v.steppedAt = Date.now();
     scheduleSave();
+    persistTicketReport(v);
     broadcast(false);
   });
   on(socket, 'visitor-return-from-away', (p) => {
@@ -628,6 +872,7 @@ io.on('connection', (socket) => {
     if (v.status !== 'AWAY') return sendVisitorState(socket);
     rejoinQueue(v);
     scheduleSave();
+    persistTicketReport(v);
     broadcast(false);
   });
   on(socket, 'visitor-cancel', (p) => {
@@ -637,6 +882,7 @@ io.on('connection', (socket) => {
     v.status = 'CANCELLED';
     v.completedAt = Date.now();
     scheduleSave();
+    persistTicketReport(v);
     io.to('admins').emit('cancelled', { id: v.id, label: labelOf(v) });
     broadcast(false);
   });
@@ -784,6 +1030,7 @@ io.on('connection', (socket) => {
     v.status = 'HELD';
     v.heldAt = Date.now();
     scheduleSave();
+    persistTicketReport(v);
     broadcast(false);
   }));
   on(socket, 'admin-done', adminOnly((c, p) => {
@@ -795,6 +1042,19 @@ io.on('connection', (socket) => {
     v.completedAt = Date.now();
     if (state.counters[String(c)] === v.id) state.counters[String(c)] = null;
     scheduleSave();
+    persistTicketReport(v);
+    broadcast(false);
+  }));
+  on(socket, 'admin-reject', adminOnly((c, p) => {
+    const v = visitorById(p);
+    if (!v) return aErr('err_not_found');
+    if (v.status !== 'CALLED') return aErr('err_bad_state');
+    if (v.assignedCounter !== c) return aErr('err_wrong_counter');
+    if (state.counters[String(c)] === v.id) state.counters[String(c)] = null;
+    v.status = 'REJECT';
+    v.completedAt = Date.now();
+    scheduleSave();
+    persistTicketReport(v);
     broadcast(false);
   }));
   on(socket, 'admin-force-close', adminOnly((c, p) => {
@@ -807,6 +1067,7 @@ io.on('connection', (socket) => {
       if (state.counters[String(c)] === v.id) state.counters[String(c)] = null;
       lastForceClosed = { visitorId: v.id, sessionToken: v.sessionToken, counter: c, label: labelOf(v), timestamp: Date.now() };
       scheduleSave();
+      persistTicketReport(v);
       broadcast(false);
       socket.emit('force-closed', { label: labelOf(v) });
       return;
@@ -815,6 +1076,7 @@ io.on('connection', (socket) => {
       v.status = 'CANCELLED';
       v.completedAt = Date.now();
       scheduleSave();
+      persistTicketReport(v);
       broadcast(false);
       return;
     }
@@ -835,6 +1097,7 @@ io.on('connection', (socket) => {
     state.counters[String(savedCounter)] = v.id;
     lastForceClosed = null;
     scheduleSave();
+    persistTicketReport(v);
     io.to('v:' + v.sessionToken).emit('called', { id: v.id, counter: savedCounter });
     broadcast(false);
     io.to('admins').emit('undo-success', { label: savedLabel });
@@ -857,6 +1120,9 @@ setInterval(() => {
     if (tickN % 10 === 0) {
       joinLimiter.prune();
       loginLimiter.prune();
+      dbCheckLimiter.prune();
+      reportLimiter.prune();
+      reportLoginLimiter.prune();
       const now = Date.now();
       const sig = state.visitors.filter((v) => v.status !== 'DONE' && v.status !== 'CANCELLED').map((v) => (isOnline(v, now) ? '1' : '0')).join('');
       if (sig !== lastOnlineSig) { lastOnlineSig = sig; broadcast(true); }
@@ -866,7 +1132,15 @@ setInterval(() => {
 }, 1000);
 
 for (const sig of ['SIGINT', 'SIGTERM']) {
-  process.on(sig, () => { flushSave(); flushHistory(); process.exit(0); });
+  process.on(sig, async () => {
+    flushSave();
+    flushHistory();
+    if (reportRetryTimer) clearTimeout(reportRetryTimer);
+    try { await ticketReportStore.close(); } catch (error) {
+      console.error('[report] Oracle shutdown failed:', error.message);
+    }
+    process.exit(0);
+  });
 }
 
 const VAPID_PUBLIC_KEY = (process.env.VAPID_PUBLIC_KEY || '').trim();

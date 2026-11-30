@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0033A0">
+  <title>UKQMS Reports</title>
+  <style>
+    :root{--primary:#0033A0;--primary-50:#E8EEF9;--success-strong:#00873A;--danger:#D32F2F;--danger-50:#FDECEC;--bg:#F5F7FA;--surface:#fff;--text:#1A1A1A;--muted:#566174;--border:#E1E6EE;--neutral-100:#EEF1F6;--sh:0 4px 16px rgba(15,30,76,.08);--font:-apple-system,BlinkMacSystemFont,"Inter","Pretendard","Noto Sans KR","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    [hidden]{display:none!important}
+    body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--text);font-family:var(--font);font-size:16px;line-height:1.4;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+    button,input{font:inherit;touch-action:manipulation}
+    .hdr{position:sticky;top:0;z-index:30;background:var(--surface);border-bottom:1px solid var(--border);padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .hdr-l,.hdr-r,.brand,.head-actions{display:flex;align-items:center;gap:10px;min-width:0}
+    .brand{font-size:20px;font-weight:800;color:var(--primary);white-space:nowrap}
+    .logo{width:44px;height:44px;border-radius:12px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px}
+    .iconbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:14px;font-weight:700;text-decoration:none;cursor:pointer}
+    main{max-width:1440px;margin:0 auto;padding:16px;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:20px;box-shadow:var(--sh);overflow:hidden;margin-bottom:16px}
+    .q-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 16px}
+    .q-h h1,.q-h h2{margin:0;font-size:20px;font-weight:800}
+    .filters{display:grid;grid-template-columns:minmax(150px,1fr) minmax(150px,1fr) minmax(420px,2fr);gap:16px;padding:0 16px 18px;align-items:end}
+    label{display:grid;gap:6px;font-weight:700;font-size:14px}
+    input{min-width:0;height:48px;padding:0 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);outline:none}input:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-50)}
+    button{min-height:48px;padding:0 16px;border:0;border-radius:12px;background:var(--primary);color:#fff;font-weight:700;cursor:pointer;white-space:nowrap;transition:filter .15s,transform .15s}button:hover:not(:disabled){filter:brightness(.92)}button:active:not(:disabled){transform:translateY(1px)}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid rgba(0,51,160,.25);outline-offset:2px}
+    button:disabled{opacity:.5;cursor:wait}
+    .danger{background:var(--danger)}.actions{display:grid;grid-template-columns:repeat(3,minmax(140px,1fr));gap:12px;align-self:end}.actions button{width:100%}
+    .table-wrap{overflow:auto}
+    table{width:100%;min-width:1120px;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}
+    th,td{padding:10px 12px;border-bottom:1px solid var(--border);text-align:left}
+    th{background:var(--neutral-100);color:var(--muted);font-size:13px;font-weight:800}
+    .th-title{display:flex;align-items:center;gap:6px;min-height:34px}
+    .sort-button,.filter-button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:32px;padding:4px 7px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:13px;font-weight:800;white-space:nowrap;cursor:pointer}
+    .sort-button:hover,.filter-button:hover{background:var(--primary-50);color:var(--primary)}
+    .filter-button{width:30px;padding:4px;font-size:14px}
+    .filter-button.active{background:var(--primary-50);color:var(--primary)}
+    .th-title input[type=checkbox],.select-cell input{width:18px;height:18px;margin:0;accent-color:var(--primary)}
+    .select-cell{display:flex;align-items:center;gap:8px}
+    .filter-menu{position:fixed;z-index:80;width:min(300px,calc(100vw - 24px));max-height:min(420px,calc(100vh - 24px));padding:12px;border:1px solid var(--border);border-radius:14px;background:var(--surface);box-shadow:0 12px 32px rgba(15,30,76,.18);display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:10px}
+    .filter-menu-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .filter-menu-head strong{font-size:14px}
+    .filter-menu-head button{min-height:32px;padding:0 9px;background:var(--neutral-100);color:var(--text)}
+    .filter-menu input[type=search]{width:100%;height:38px;padding:0 10px;font-size:13px;border-radius:9px}
+    .filter-select-all,.filter-option{display:flex;align-items:center;gap:9px;min-height:36px;padding:4px 8px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer}
+    .filter-select-all{border-bottom:1px solid var(--border);border-radius:0}
+    .filter-menu input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--primary)}
+    .filter-values{min-height:40px;max-height:220px;overflow:auto;display:grid;align-content:start;gap:2px}
+    .filter-option{font-weight:500;overflow-wrap:anywhere}
+    .filter-option:hover{background:var(--bg)}
+    .filter-actions{display:flex;justify-content:space-between;gap:8px}
+    .filter-actions button{min-height:38px;padding:0 12px}
+    .filter-actions #doneFilter{margin-left:auto}
+    #message,#loginMessage{min-height:22px;margin:0;padding:0 16px 14px;color:var(--muted);font-weight:600}
+    .login{position:fixed;inset:0;z-index:70;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
+    .lcard{width:100%;max-width:380px;background:var(--surface);border:1px solid var(--border);border-radius:24px;padding:28px 24px;box-shadow:var(--sh)}
+    .lcard h1{margin:0 0 20px;text-align:center;font-size:22px;font-weight:800;color:var(--primary)}
+    .lcard label{margin-bottom:14px}
+    .lcard input{width:100%;height:52px;padding:0 14px;font-size:17px}
+    .lcard button{width:100%;height:52px;font-size:17px}
+    @media(min-width:1024px){.hdr{padding-left:32px;padding-right:32px}.brand .name{display:inline}main{padding:24px 32px}.q-h{padding:20px 24px}.filters{padding:0 24px 20px}}
+    @media(max-width:700px){.filters{grid-template-columns:1fr 1fr;gap:12px}.filters .actions{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr))}.hdr{padding-left:12px;padding-right:12px}.brand .name{display:none}.table-wrap{margin:0}}
+    @media(max-width:420px){.filters{grid-template-columns:1fr}.filters .actions{grid-column:auto;grid-template-columns:1fr}.iconbtn{padding:0 10px}}
+  </style>
+</head>
+<body data-base="__BASE__" data-today="__TODAY__">
+  <section id="loginPanel" class="login">
+    <div class="lcard">
+      <h1>UKQMS Reports</h1>
+      <form id="loginForm">
+        <label>Report administrator password
+          <input id="password" type="password" autocomplete="current-password" required>
+        </label>
+        <button id="loginButton" type="submit">Continue</button>
+      </form>
+      <p id="loginMessage" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+  <header id="reportHeader" class="hdr" hidden>
+    <div class="hdr-l"><div class="brand"><span class="logo">QMS</span><span class="name">UKQMS Reports</span></div></div>
+    <div class="hdr-r">
+      <a class="iconbtn" href="__BASE__/admin">Admin</a>
+      <button id="logout" class="iconbtn" type="button">Log out</button>
+    </div>
+  </header>
+  <main id="reportMain" hidden>
+    <section class="card">
+      <div class="q-h"><h1>Ticket report</h1></div>
+      <form id="filters" class="filters">
+        <label>From<input id="from" type="date" required></label>
+        <label>To<input id="to" type="date" required></label>
+        <div class="head-actions actions">
+          <button id="load" type="submit">Show report</button>
+          <button id="export" type="button">Export CSV</button>
+          <button id="delete" class="danger" type="button" disabled>Delete selected (0)</button>
+        </div>
+      </form>
+      <p id="message" role="status" aria-live="polite"></p>
+    </section>
+    <section class="card table-wrap">
+      <table>
+        <thead><tr id="columnHeaders"></tr></thead>
+        <tbody id="tickets"></tbody>
+      </table>
+    </section>
+  </main>
+  <div id="filterMenu" class="filter-menu" role="dialog" aria-label="Column value filter" hidden>
+    <div class="filter-menu-head"><strong id="filterMenuTitle"></strong><button id="closeFilter" type="button" aria-label="Close filter">×</button></div>
+    <input id="filterSearch" type="search" aria-label="Search filter values" placeholder="Search values">
+    <label class="filter-select-all"><input id="filterSelectAll" type="checkbox"><span>Select all</span></label>
+    <div id="filterValues" class="filter-values"></div>
+    <div class="filter-actions"><button id="clearFilter" type="button">Clear</button><button id="doneFilter" type="button">Done</button></div>
+  </div>
+  <script>
+    const base = document.body.dataset.base;
+    const loginPanel = document.getElementById('loginPanel');
+    const reportHeader = document.getElementById('reportHeader');
+    const reportMain = document.getElementById('reportMain');
+    const loginForm = document.getElementById('loginForm');
+    const password = document.getElementById('password');
+    const loginMessage = document.getElementById('loginMessage');
+    const loginButton = document.getElementById('loginButton');
+    const form = document.getElementById('filters');
+    const from = document.getElementById('from');
+    const to = document.getElementById('to');
+    const message = document.getElementById('message');
+    const loadButton = document.getElementById('load');
+    const exportButton = document.getElementById('export');
+    const deleteButton = document.getElementById('delete');
+    const tbody = document.getElementById('tickets');
+    const columnHeaders = document.getElementById('columnHeaders');
+    const filterMenu = document.getElementById('filterMenu');
+    const filterMenuTitle = document.getElementById('filterMenuTitle');
+    const filterSearch = document.getElementById('filterSearch');
+    const filterSelectAll = document.getElementById('filterSelectAll');
+    const filterValues = document.getElementById('filterValues');
+    const columns = [
+      ['date', 'date'], ['ticket', 'ticket'], ['counterNo', 'counterNo'], ['issuedAt', 'issuedAt'],
+      ['waitingTime', 'waitingTime'], ['calledAt', 'calledAt'], ['serviceTime', 'serviceTime'],
+      ['completedAt', 'completedAt'], ['status', 'status'],
+    ];
+    const columnLabels = { date: 'Date', ticket: 'Token', counterNo: 'Counter', issuedAt: 'Issued', waitingTime: 'Waiting time', calledAt: 'Called', serviceTime: 'Served', completedAt: 'Completed', status: 'Status' };
+    let selectAll;
+    const REPORT_TOKEN_KEY = 'ukqmsReportToken';
+    let reportToken = sessionStorage.getItem(REPORT_TOKEN_KEY) || '';
+    let tickets = [];
+    let visibleTickets = [];
+    const selected = new Set();
+    const selectedFilters = new Map();
+    const sortButtons = new Map();
+    let sortState = null;
+    let activeFilterKey = null;
+    let activeFilterButton = null;
+    let activeFilterOptions = [];
+    renderColumnHeaders();
+    from.value = document.body.dataset.today;
+    to.value = document.body.dataset.today;
+
+    async function readError(response) {
+      try { const error = await response.json(); return error.message || 'Request failed.'; }
+      catch (_) { return 'Request failed.'; }
+    }
+    async function request(url, extra) {
+      const response = await fetch(base + url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.assign({ token: reportToken, from: from.value, to: to.value }, extra || {})),
+      });
+      if (!response.ok) {
+        const error = new Error(await readError(response));
+        error.status = response.status;
+        throw error;
+      }
+      return response;
+    }
+    function valueFor(ticket, key) {
+      const value = ticket[key];
+      return value == null ? '' : String(value);
+    }
+    function compareText(a, b) {
+      return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+    }
+    function renderColumnHeaders() {
+      columnHeaders.replaceChildren(...columns.map(([key]) => {
+        const th = document.createElement('th');
+        th.scope = 'col';
+        const title = document.createElement('div');
+        title.className = 'th-title';
+        if (key === 'date') {
+          selectAll = document.createElement('input');
+          selectAll.type = 'checkbox';
+          selectAll.id = 'selectAll';
+          selectAll.setAttribute('aria-label', 'Select all filtered rows');
+          title.appendChild(selectAll);
+        }
+        const sortButton = document.createElement('button');
+        sortButton.type = 'button';
+        sortButton.className = 'sort-button';
+        sortButton.setAttribute('aria-label', 'Sort by ' + columnLabels[key]);
+        const label = document.createElement('span');
+        label.textContent = columnLabels[key];
+        const indicator = document.createElement('span');
+        indicator.className = 'sort-indicator';
+        sortButton.append(label, indicator);
+        sortButton.addEventListener('click', () => {
+          sortState = sortState && sortState.key === key
+            ? { key, direction: sortState.direction === 'asc' ? 'desc' : 'asc' }
+            : { key, direction: 'asc' };
+          updateSortButtons();
+          applyFilters();
+        });
+        title.appendChild(sortButton);
+        const filterButton = document.createElement('button');
+        filterButton.type = 'button';
+        filterButton.className = 'filter-button';
+        filterButton.dataset.filterKey = key;
+        filterButton.textContent = '▾';
+        filterButton.setAttribute('aria-label', 'Filter ' + columnLabels[key]);
+        filterButton.setAttribute('aria-haspopup', 'dialog');
+        filterButton.setAttribute('aria-expanded', 'false');
+        filterButton.setAttribute('aria-pressed', 'false');
+        filterButton.addEventListener('click', () => {
+          if (activeFilterButton === filterButton && !filterMenu.hidden) closeFilterMenu();
+          else openFilterMenu(key, filterButton);
+        });
+        title.appendChild(filterButton);
+        th.appendChild(title);
+        sortButtons.set(key, { button: sortButton, th });
+        return th;
+      }));
+      updateSortButtons();
+    }
+    function updateSortButtons() {
+      sortButtons.forEach(({ button, th }, key) => {
+        const active = sortState && sortState.key === key;
+        button.querySelector('.sort-indicator').textContent = active ? (sortState.direction === 'asc' ? '↑' : '↓') : '↕';
+        if (active) th.setAttribute('aria-sort', sortState.direction === 'asc' ? 'ascending' : 'descending');
+        else th.removeAttribute('aria-sort');
+      });
+    }
+    function updateFilterButtons() {
+      columnHeaders.querySelectorAll('[data-filter-key]').forEach((button) => {
+        const active = selectedFilters.has(button.dataset.filterKey);
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+      });
+    }
+    function updateFilterSelectAll() {
+      const checkboxes = Array.from(filterValues.querySelectorAll('input[data-filter-value]'));
+      const checked = checkboxes.filter((checkbox) => checkbox.checked).length;
+      filterSelectAll.checked = checkboxes.length > 0 && checked === checkboxes.length;
+      filterSelectAll.indeterminate = checked > 0 && checked < checkboxes.length;
+    }
+    function applyFilterSearch() {
+      const query = filterSearch.value.trim().toLocaleLowerCase();
+      filterValues.querySelectorAll('.filter-option').forEach((option) => {
+        option.hidden = !option.dataset.searchValue.includes(query);
+      });
+    }
+    function positionFilterMenu(button) {
+      const rect = button.getBoundingClientRect();
+      const width = Math.min(300, window.innerWidth - 24);
+      filterMenu.style.width = width + 'px';
+      const height = filterMenu.getBoundingClientRect().height;
+      const left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12));
+      let top = rect.bottom + 6;
+      if (top + height > window.innerHeight - 12) top = Math.max(12, rect.top - height - 6);
+      filterMenu.style.left = left + 'px';
+      filterMenu.style.top = top + 'px';
+    }
+    function openFilterMenu(key, button) {
+      closeFilterMenu();
+      activeFilterKey = key;
+      activeFilterButton = button;
+      activeFilterOptions = Array.from(new Set(tickets.map((ticket) => valueFor(ticket, key)))).sort(compareText);
+      const selectedValues = selectedFilters.get(key);
+      filterMenuTitle.textContent = 'Filter ' + columnLabels[key];
+      filterSearch.value = '';
+      filterValues.replaceChildren(...activeFilterOptions.map((value) => {
+        const option = document.createElement('label');
+        option.className = 'filter-option';
+        option.dataset.searchValue = (value || 'blanks').toLocaleLowerCase();
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.dataset.filterValue = value;
+        checkbox.checked = !selectedValues || selectedValues.has(value);
+        option.append(checkbox, document.createTextNode(value || '(Blanks)'));
+        return option;
+      }));
+      filterMenu.hidden = false;
+      button.setAttribute('aria-expanded', 'true');
+      applyFilterSearch();
+      updateFilterSelectAll();
+      positionFilterMenu(button);
+      filterSearch.focus();
+    }
+    function closeFilterMenu() {
+      if (activeFilterButton) activeFilterButton.setAttribute('aria-expanded', 'false');
+      filterMenu.hidden = true;
+      activeFilterButton = null;
+      activeFilterKey = null;
+      activeFilterOptions = [];
+    }
+    function updateSelection() {
+      const selectedVisible = visibleTickets.filter((ticket) => selected.has(ticket.id)).length;
+      deleteButton.disabled = selected.size === 0;
+      deleteButton.textContent = 'Delete selected (' + selected.size + ')';
+      selectAll.checked = visibleTickets.length > 0 && selectedVisible === visibleTickets.length;
+      selectAll.indeterminate = selectedVisible > 0 && selectedVisible < visibleTickets.length;
+    }
+    function renderRows() {
+      tbody.replaceChildren(...visibleTickets.map((ticket) => {
+        const row = document.createElement('tr');
+        columns.forEach(([key]) => {
+          const cell = document.createElement('td');
+          if (key === 'date') {
+            const wrapper = document.createElement('label');
+            wrapper.className = 'select-cell';
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.dataset.id = ticket.id;
+            checkbox.checked = selected.has(ticket.id);
+            checkbox.setAttribute('aria-label', 'Select ticket ' + ticket.ticket);
+            wrapper.appendChild(checkbox);
+            wrapper.appendChild(document.createTextNode(ticket.date));
+            cell.appendChild(wrapper);
+          } else {
+            cell.textContent = ticket[key] == null ? '' : String(ticket[key]);
+          }
+          row.appendChild(cell);
+        });
+        return row;
+      }));
+      updateSelection();
+      message.textContent = visibleTickets.length + ' of ' + tickets.length + ' tickets shown.';
+    }
+    function applyFilters() {
+      visibleTickets = tickets.filter((ticket) => columns.every(([key]) => {
+        const selectedValues = selectedFilters.get(key);
+        return !selectedValues || selectedValues.has(valueFor(ticket, key));
+      }));
+      if (sortState) {
+        const { key, direction } = sortState;
+        visibleTickets.sort((left, right) => {
+          const a = left[key];
+          const b = right[key];
+          const aEmpty = a == null || a === '';
+          const bEmpty = b == null || b === '';
+          if (aEmpty || bEmpty) return aEmpty === bEmpty ? 0 : (aEmpty ? 1 : -1);
+          const result = typeof a === 'number' && typeof b === 'number' ? a - b : compareText(String(a), String(b));
+          return direction === 'asc' ? result : -result;
+        });
+      }
+      renderRows();
+    }
+    async function loadTickets() {
+      loadButton.disabled = true;
+      message.textContent = 'Loading report...';
+      try {
+        const response = await request('/api/reports/tickets');
+        const data = await response.json();
+        tickets = data.tickets;
+        selected.clear();
+        applyFilters();
+      } catch (error) {
+        if (error.status === 401) {
+          reportToken = '';
+          sessionStorage.removeItem(REPORT_TOKEN_KEY);
+          tickets = [];
+          visibleTickets = [];
+          selected.clear();
+          tbody.replaceChildren();
+          loginPanel.hidden = false;
+          reportHeader.hidden = true;
+          reportMain.hidden = true;
+          loginMessage.textContent = 'Your report session has expired. Please sign in again.';
+          return;
+        }
+        message.textContent = error.message || 'Could not load report.';
+      } finally {
+        loadButton.disabled = false;
+      }
+    }
+    loginForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      loginButton.disabled = true;
+      loginMessage.textContent = 'Signing in...';
+      try {
+        const response = await fetch(base + '/api/reports/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: password.value }),
+        });
+        if (!response.ok) throw new Error(await readError(response));
+        const result = await response.json();
+        sessionStorage.setItem(REPORT_TOKEN_KEY, result.token);
+        reportToken = result.token;
+        password.value = '';
+        loginPanel.hidden = true;
+        reportHeader.hidden = false;
+        reportMain.hidden = false;
+        await loadTickets();
+      } catch (error) {
+        loginMessage.textContent = error.message || 'Could not sign in.';
+      } finally {
+        loginButton.disabled = false;
+      }
+    });
+    form.addEventListener('submit', async (event) => { event.preventDefault(); await loadTickets(); });
+    filterSearch.addEventListener('input', applyFilterSearch);
+    filterMenu.addEventListener('change', (event) => {
+      if (!activeFilterKey) return;
+      if (event.target === filterSelectAll) {
+        if (filterSelectAll.checked) selectedFilters.delete(activeFilterKey);
+        else selectedFilters.set(activeFilterKey, new Set());
+        filterValues.querySelectorAll('input[data-filter-value]').forEach((checkbox) => { checkbox.checked = filterSelectAll.checked; });
+        updateFilterButtons();
+        updateFilterSelectAll();
+        applyFilters();
+        return;
+      }
+      const checkbox = event.target.closest('input[data-filter-value]');
+      if (!checkbox) return;
+      const next = new Set(selectedFilters.get(activeFilterKey) || activeFilterOptions);
+      if (checkbox.checked) next.add(checkbox.dataset.filterValue);
+      else next.delete(checkbox.dataset.filterValue);
+      if (activeFilterOptions.length && activeFilterOptions.every((value) => next.has(value))) selectedFilters.delete(activeFilterKey);
+      else selectedFilters.set(activeFilterKey, next);
+      updateFilterButtons();
+      updateFilterSelectAll();
+      applyFilters();
+    });
+    document.getElementById('clearFilter').addEventListener('click', () => {
+      if (!activeFilterKey) return;
+      selectedFilters.delete(activeFilterKey);
+      filterValues.querySelectorAll('input[data-filter-value]').forEach((checkbox) => { checkbox.checked = true; });
+      updateFilterButtons();
+      updateFilterSelectAll();
+      applyFilters();
+    });
+    document.getElementById('closeFilter').addEventListener('click', closeFilterMenu);
+    document.getElementById('doneFilter').addEventListener('click', closeFilterMenu);
+    document.addEventListener('pointerdown', (event) => {
+      if (activeFilterButton && !filterMenu.contains(event.target) && !event.target.closest('.filter-button')) closeFilterMenu();
+    });
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeFilterMenu(); });
+    document.addEventListener('scroll', closeFilterMenu, true);
+    window.addEventListener('resize', closeFilterMenu);
+    selectAll.addEventListener('change', () => {
+      visibleTickets.forEach((ticket) => selectAll.checked ? selected.add(ticket.id) : selected.delete(ticket.id));
+      renderRows();
+    });
+    tbody.addEventListener('change', (event) => {
+      const checkbox = event.target.closest('input[type="checkbox"][data-id]');
+      if (!checkbox) return;
+      if (checkbox.checked) selected.add(checkbox.dataset.id);
+      else selected.delete(checkbox.dataset.id);
+      updateSelection();
+    });
+    document.getElementById('logout').addEventListener('click', () => {
+      reportToken = '';
+      sessionStorage.removeItem(REPORT_TOKEN_KEY);
+      tickets = [];
+      visibleTickets = [];
+      selected.clear();
+      tbody.replaceChildren();
+      reportHeader.hidden = true;
+      reportMain.hidden = true;
+      loginPanel.hidden = false;
+      password.focus();
+    });
+    deleteButton.addEventListener('click', async () => {
+      const ids = Array.from(selected);
+      if (!ids.length || !window.confirm('Remove ' + ids.length + ' selected report row(s) from the report? The data will be retained in the database.')) return;
+      deleteButton.disabled = true;
+      message.textContent = 'Deleting selected rows...';
+      try {
+        const response = await request('/api/reports/tickets/delete', { ids });
+        const result = await response.json();
+        await loadTickets();
+        message.textContent = result.hidden + ' report row(s) removed.';
+      } catch (error) {
+        message.textContent = error.message || 'Could not remove report rows.';
+      } finally {
+        updateSelection();
+      }
+    });
+    exportButton.addEventListener('click', () => {
+      const labels = ['Date', 'Token', 'Counter', 'Issued', 'Waiting time', 'Called', 'Served', 'Completed', 'Status'];
+      const cell = (value) => {
+        let text = value == null ? '' : String(value);
+        if (/^[\t\r\n ]*[=+\-@]/.test(text)) text = '\'' + text;
+        return '"' + text.replace(/"/g, '""') + '"';
+      };
+      const csv = [labels.map(cell).join(','), ...visibleTickets.map((ticket) => columns.map(([, key]) => cell(ticket[key])).join(','))].join('\r\n');
+      const url = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      const now = new Date();
+      const pad = (value, size) => String(value).padStart(size || 2, '0');
+      const stamp = String(now.getFullYear()) + pad(now.getMonth() + 1) + pad(now.getDate()) + '-' + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds()) + pad(now.getMilliseconds(), 3);
+      link.href = url;
+      link.download = 'ukqms-report-' + stamp + '.csv';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      message.textContent = 'CSV downloaded.';
+    });
+    if (reportToken) {
+      loginPanel.hidden = true;
+      reportHeader.hidden = false;
+      reportMain.hidden = false;
+      loadTickets();
+    }
+  </script>
+</body>
+</html>

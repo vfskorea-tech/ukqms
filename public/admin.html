@@ -39,7 +39,7 @@ svg{display:block;flex:none}
 .iconbtn.on{background:var(--success-50);border-color:var(--success);color:var(--success-strong)}
 .iconbtn.off{background:var(--warning-50);border-color:var(--warning);color:var(--warning-strong)}
 
-main{max-width:1040px;margin:0 auto;padding:16px;padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+main{max-width:1440px;margin:0 auto;padding:16px;padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:20px;box-shadow:var(--sh);overflow:hidden}
 .q-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 16px}
 .q-h h2{margin:0;font-size:20px;font-weight:700;display:flex;align-items:center;gap:12px}
@@ -61,20 +61,21 @@ main{max-width:1040px;margin:0 auto;padding:16px;padding-bottom:calc(112px + env
 .c-wait{grid-area:wait;display:flex;align-items:center;justify-content:flex-end;gap:6px;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .c-wait.warn .w{color:var(--warning-strong)}
 .c-wait .sv{font-size:14px;font-weight:700;color:var(--success-strong)}
-.c-st{grid-area:st}
-.c-act{grid-area:act;display:flex;gap:8px}
+.c-st{grid-area:st;min-width:0;overflow-wrap:anywhere}
+.c-act{grid-area:act;display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
 .badge{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;font-size:14px;font-weight:700;background:var(--secondary-50);color:var(--secondary);white-space:nowrap}
 .badge.called,.badge.returned{background:#fff}
 .badge.called{color:var(--success-strong)}
 .badge.held{background:#fff;color:var(--warning-strong)}
 .badge.away,.badge.done,.badge.cancelled{background:#fff;color:var(--muted)}
 .badge.off{background:var(--danger-50);color:var(--danger);margin-left:6px}
-.ab{display:flex;align-items:center;justify-content:center;gap:8px;height:52px;padding:0 16px;border:0;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer;transition:transform .1s;flex:1}
+.ab{display:flex;align-items:center;justify-content:center;gap:8px;height:52px;min-width:0;padding:0 14px;border:0;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer;transition:transform .1s;flex:1 1 130px;white-space:normal}
 .ab:active{transform:scale(.97)}
 .ab.call{background:var(--success-strong);color:#fff}
 .ab.hold,.ab.ret{background:var(--surface);color:var(--text);border:1.5px solid var(--border)}
 .ab.hold svg{color:var(--warning-strong)}
 .ab.done{background:var(--primary);color:#fff}
+.ab.reject{background:var(--danger-50);color:var(--danger);border:1.5px solid var(--danger)}
 .ab.dim{opacity:.4}
 .ab.fx{flex:none;width:52px;padding:0;background:var(--danger-50);color:var(--danger)}
 .ab.fx.off{width:auto;padding:0 16px}
@@ -124,20 +125,20 @@ kbd{display:none;font:700 14px var(--font);padding:2px 7px;border-radius:6px;bac
   .bar{display:none}
   .undo{bottom:24px}
   kbd{display:inline-block}
-  .th,.row{display:grid;grid-template-columns:110px 90px 220px 220px 1fr;gap:0;padding:0 24px;align-items:center}
+  .th,.row{display:grid;grid-template-columns:minmax(90px,110px) minmax(80px,100px) minmax(130px,190px) minmax(180px,1fr) minmax(300px,380px);gap:0;padding:0 24px;align-items:center}
   .th{height:44px;background:var(--neutral-100);border-top:1px solid var(--border);color:var(--muted);font-size:14px;font-weight:700}
   .row{min-height:76px}
   .c-no{grid-area:auto;font-size:22px}
   .c-rec{grid-area:auto;text-align:left;font-size:16px}
   .c-wait{grid-area:auto;justify-content:flex-start;font-size:16px}
   .c-st{grid-area:auto}
-  .c-act{grid-area:auto;flex:none}
-  .ab{flex:none;height:48px}
+  .c-act{grid-area:auto;min-width:0;flex-wrap:wrap;justify-content:flex-end}
+  .ab{flex:0 1 auto;height:48px;min-width:44px;padding:0 12px}
   .ab.fx{width:48px}
 }
-.checklist-summary{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;font-size:13px;font-weight:600;color:var(--muted);background:var(--primary-50);margin-top:6px;width:max-content;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.checklist-summary{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;font-size:13px;font-weight:600;color:var(--muted);background:var(--primary-50);margin-top:6px;width:max-content;max-width:100%;white-space:normal;overflow-wrap:anywhere} 
 .cl-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
-.cl-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:99px;font-size:12px;font-weight:700;line-height:1;background:var(--neutral-100);color:var(--muted);border:1px solid var(--border);white-space:nowrap}
+.cl-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:99px;font-size:12px;font-weight:700;line-height:1;background:var(--neutral-100);color:var(--muted);border:1px solid var(--border);white-space:normal;overflow-wrap:anywhere;max-width:100%}
 .cl-chip.on{background:var(--success-50);color:var(--success-strong);border-color:var(--success)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -171,6 +172,7 @@ kbd{display:none;font:700 14px var(--font);padding:2px 7px;border-radius:6px;bac
     <button class="cbadge" id="counterBadge" type="button"><span id="cbIc"></span><span id="cbText"></span><span id="cbChev"></span></button>
   </div>
   <div class="hdr-r">
+    <a class="iconbtn" href="__BASE__/reports" aria-label="Reports">Reports</a>
     <span class="pill" id="connPill" role="status" aria-label="Server connection"><i></i></span>
     <button class="iconbtn" id="notifBtn" type="button" aria-label="Notifications"><span id="nbIc"></span></button>
     <button class="iconbtn" type="button" data-lang-toggle aria-label="Language"><span data-lang-label></span></button>
@@ -388,6 +390,7 @@ kbd{display:none;font:700 14px var(--font);padding:2px 7px;border-radius:6px;bac
     } else if (v.status === 'CALLED') {
       act.appendChild(btn('done', 'check', t('btn_done'), 'done', v.id, false, 'F'));
       act.appendChild(btn('hold', 'pause', t('btn_hold'), 'hold', v.id, false, 'H'));
+      act.appendChild(btn('reject', 'x', t('btn_reject'), 'reject', v.id, false));
       var fx = h('button', 'ab fx'); fx.type = 'button'; fx.innerHTML = svg('x', 18, 2.6);
       fx.title = t('btn_force_close'); fx.setAttribute('aria-label', t('btn_force_close'));
       fx.setAttribute('data-action', 'force'); fx.setAttribute('data-id', v.id); act.appendChild(fx);
@@ -453,6 +456,10 @@ kbd{display:none;font:700 14px var(--font);padding:2px 7px;border-radius:6px;bac
     if (a === 'call') tryCall('admin-call', { id: id });
     else if (a === 'hold') socket.emit('admin-hold', { id: id });
     else if (a === 'done') socket.emit('admin-done', { id: id });
+    else if (a === 'reject') {
+      var rejected = visitors.filter(function (v) { return v.id === id; })[0];
+      if (rejected && confirm(t('reject_confirm', { n: rejected.label }))) socket.emit('admin-reject', { id: id });
+    }
     else if (a === 'force') {
       var fv = visitors.filter(function (x) { return x.id === id; })[0];
       if (confirm(t(fv && fv.status !== 'CALLED' ? 'force_close_confirm_off' : 'force_close_confirm'))) socket.emit('admin-force-close', { id: id });
