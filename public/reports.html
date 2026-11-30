@@ -17,22 +17,22 @@
     .brand{font-size:20px;font-weight:800;color:var(--primary);white-space:nowrap}
     .logo{width:44px;height:44px;border-radius:12px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px}
     .iconbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:14px;font-weight:700;text-decoration:none;cursor:pointer}
-    main{max-width:1040px;margin:0 auto;padding:16px;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+    main{max-width:1440px;margin:0 auto;padding:16px;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
     .card{background:var(--surface);border:1px solid var(--border);border-radius:20px;box-shadow:var(--sh);overflow:hidden;margin-bottom:16px}
     .q-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 16px}
     .q-h h1,.q-h h2{margin:0;font-size:20px;font-weight:800}
-    .filters{display:grid;grid-template-columns:repeat(3,minmax(130px,1fr));gap:12px;padding:0 16px 16px;align-items:end}
+    .filters{display:grid;grid-template-columns:minmax(150px,1fr) minmax(150px,1fr) minmax(420px,2fr);gap:16px;padding:0 16px 18px;align-items:end}
     label{display:grid;gap:6px;font-weight:700;font-size:14px}
-    input{min-width:0;height:44px;padding:0 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text)}
-    button{min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--primary);color:#fff;font-weight:700;cursor:pointer}
+    input{min-width:0;height:48px;padding:0 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);outline:none}input:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-50)}
+    button{min-height:48px;padding:0 16px;border:0;border-radius:12px;background:var(--primary);color:#fff;font-weight:700;cursor:pointer;white-space:nowrap;transition:filter .15s,transform .15s}button:hover:not(:disabled){filter:brightness(.92)}button:active:not(:disabled){transform:translateY(1px)}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid rgba(0,51,160,.25);outline-offset:2px}
     button:disabled{opacity:.5;cursor:wait}
-    .danger{background:var(--danger)}
+    .danger{background:var(--danger)}.actions{display:grid;grid-template-columns:repeat(3,minmax(140px,1fr));gap:12px;align-self:end}.actions button{width:100%}
     .table-wrap{overflow:auto}
-    table{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}
+    table{width:100%;min-width:1120px;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}
     th,td{padding:10px 12px;border-bottom:1px solid var(--border);text-align:left}
     th{background:var(--neutral-100);color:var(--muted);font-size:13px;font-weight:800}
     .filters-row th{background:var(--surface);padding-top:6px;padding-bottom:10px}
-    .filters-row input{width:100%;height:34px;padding:0 8px;font-size:13px}
+    .filters-row input{width:100%;height:38px;padding:0 10px;font-size:13px;border-radius:9px;background:var(--bg);transition:border-color .15s,box-shadow .15s}.filters-row input:focus{background:var(--surface)}
     .th-title{display:flex;align-items:center;gap:8px}
     .th-title input[type=checkbox],.select-cell input{width:18px;height:18px;margin:0;accent-color:var(--primary)}
     .select-cell{display:flex;align-items:center;gap:8px}
@@ -44,8 +44,8 @@
     .lcard input{width:100%;height:52px;padding:0 14px;font-size:17px}
     .lcard button{width:100%;height:52px;font-size:17px}
     @media(min-width:1024px){.hdr{padding-left:32px;padding-right:32px}.brand .name{display:inline}main{padding:24px 32px}.q-h{padding:20px 24px}.filters{padding:0 24px 20px}}
-    @media(max-width:700px){.filters{grid-template-columns:1fr 1fr}.filters .actions{grid-column:1/-1}.hdr{padding-left:12px;padding-right:12px}.brand .name{display:none}.table-wrap{margin:0}}
-    @media(max-width:420px){.filters{grid-template-columns:1fr}.filters .actions{grid-column:auto}.iconbtn{padding:0 10px}}
+    @media(max-width:700px){.filters{grid-template-columns:1fr 1fr;gap:12px}.filters .actions{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr))}.hdr{padding-left:12px;padding-right:12px}.brand .name{display:none}.table-wrap{margin:0}}
+    @media(max-width:420px){.filters{grid-template-columns:1fr}.filters .actions{grid-column:auto;grid-template-columns:1fr}.iconbtn{padding:0 10px}}
   </style>
 </head>
 <body data-base="__BASE__" data-today="__TODAY__">

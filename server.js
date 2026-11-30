@@ -1048,11 +1048,9 @@ io.on('connection', (socket) => {
   on(socket, 'admin-reject', adminOnly((c, p) => {
     const v = visitorById(p);
     if (!v) return aErr('err_not_found');
-    if (!['WAITING', 'CALLED', 'HELD', 'RETURNED', 'AWAY'].includes(v.status)) return aErr('err_bad_state');
-    if (v.status === 'CALLED') {
-      if (v.assignedCounter !== c) return aErr('err_wrong_counter');
-      if (state.counters[String(c)] === v.id) state.counters[String(c)] = null;
-    }
+    if (v.status !== 'CALLED') return aErr('err_bad_state');
+    if (v.assignedCounter !== c) return aErr('err_wrong_counter');
+    if (state.counters[String(c)] === v.id) state.counters[String(c)] = null;
     v.status = 'REJECT';
     v.completedAt = Date.now();
     scheduleSave();
