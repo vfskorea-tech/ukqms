@@ -48,7 +48,7 @@ const UPSERT_TICKET_SQL = `
 `;
 
 const SELECT_TICKETS_SQL = `
-  SELECT TICKET_DATE, TICKET_NUMBER, COUNTRY_CODE, ISSUED_AT_MS,
+  SELECT TICKET_ID, TICKET_DATE, TICKET_NUMBER, COUNTRY_CODE, ISSUED_AT_MS,
          FIRST_CALLED_AT_MS, COMPLETED_AT_MS, COUNTER_NO, STATUS
   FROM UKQMS_TICKET_REPORT
   WHERE ENVIRONMENT = :environment AND TICKET_DATE BETWEEN :fromDate AND :toDate
@@ -164,6 +164,19 @@ function createTicketReportStore(config) {
     });
   }
 
+  async function deleteTickets(ids) {
+    await writeQueue;
+    await ensureSchema();
+    return withConnection(async (connection) => {
+      const result = await connection.executeMany(
+        'DELETE FROM UKQMS_TICKET_REPORT WHERE TICKET_ID = :ticketId AND ENVIRONMENT = :environment',
+        ids.map((ticketId) => ({ ticketId, environment: config.environment })),
+        { autoCommit: true }
+      );
+      return result.rowsAffected || 0;
+    });
+  }
+
   async function close() {
     await writeQueue.catch(() => {});
     if (!poolPromise) return;
@@ -172,7 +185,7 @@ function createTicketReportStore(config) {
     poolPromise = null;
   }
 
-  return { checkConnection, saveTicket, listTickets, close };
+  return { checkConnection, saveTicket, listTickets, deleteTickets, close };
 }
 
 module.exports = { createTicketReportStore };

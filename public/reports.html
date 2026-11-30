@@ -8,6 +8,7 @@
   <style>
     :root{font:16px system-ui,sans-serif;color:#172033;background:#f5f7fa}
     *{box-sizing:border-box}
+    [hidden]{display:none!important}
     body{margin:0;padding:24px}
     main{max-width:1180px;margin:auto}
     h1{margin:0 0 18px;font-size:26px}
@@ -15,80 +16,111 @@
     form{display:grid;grid-template-columns:repeat(4,minmax(120px,1fr));gap:12px;align-items:end}
     label{display:grid;gap:6px;font-weight:650}
     input,button{height:42px;padding:0 10px;border:1px solid #bac5d3;border-radius:8px;font:inherit}
+    input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:#0033a0}
     button{background:#0033a0;color:#fff;border:0;font-weight:700;cursor:pointer}
     button:disabled{opacity:.55;cursor:wait}
-    .actions{display:flex;gap:8px}
-    #message{min-height:24px;margin:12px 0}
+    .actions{display:flex;gap:8px;flex-wrap:wrap}
+    #loginPanel{max-width:480px;margin:10vh auto}
+    #loginForm{grid-template-columns:1fr}
+    #message,#loginMessage{min-height:24px;margin:12px 0}
     .table-wrap{overflow:auto;padding:0}
     table{width:100%;border-collapse:collapse;white-space:nowrap}
     th,td{padding:10px 12px;border-bottom:1px solid #e4e9f0;text-align:left}
     th{background:#eef2f8;font-size:13px}
-    @media(max-width:760px){body{padding:14px}form{grid-template-columns:1fr 1fr}.actions{grid-column:1/-1}}
-    @media(max-width:420px){form{grid-template-columns:1fr}}
+    @media(max-width:760px){body{padding:14px}form#filters{grid-template-columns:1fr 1fr}.actions{grid-column:1/-1}}
+    @media(max-width:420px){form#filters{grid-template-columns:1fr}}
   </style>
 </head>
 <body data-base="__BASE__" data-today="__TODAY__">
   <main>
-    <h1>UKQMS ticket report</h1>
-    <form id="filters">
-      <label>UKQMS admin password
-        <input id="password" type="password" autocomplete="current-password" required>
-      </label>
-      <label>From
-        <input id="from" type="date" required>
-      </label>
-      <label>To
-        <input id="to" type="date" required>
-      </label>
-      <div class="actions">
-        <button id="load" type="submit">Show report</button>
-        <button id="export" type="button">Export CSV</button>
+    <section id="loginPanel">
+      <h1>UKQMS report login</h1>
+      <form id="loginForm">
+        <label>Report administrator password
+          <input id="password" type="password" autocomplete="current-password" required>
+        </label>
+        <button id="loginButton" type="submit">Continue to report</button>
+      </form>
+      <p id="loginMessage" role="status" aria-live="polite"></p>
+    </section>
+    <section id="reportPanel" hidden>
+      <h1>UKQMS ticket report</h1>
+      <form id="filters">
+        <label>From
+          <input id="from" type="date" required>
+        </label>
+        <label>To
+          <input id="to" type="date" required>
+        </label>
+        <div class="actions">
+          <button id="load" type="submit">Show report</button>
+          <button id="export" type="button">Export CSV</button>
+          <button id="delete" type="button" disabled>Delete selected (0)</button>
+        </div>
+      </form>
+      <p id="message" role="status" aria-live="polite"></p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th><input id="selectAll" type="checkbox" aria-label="Select all tickets"></th>
+              <th>Date</th><th>Ticket</th><th>Issued (HH:mm)</th><th>First called (HH:mm)</th>
+              <th>Waiting (HH:mm)</th><th>Counter</th><th>Completed (HH:mm)</th><th>Service time (HH:mm)</th><th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="tickets"></tbody>
+        </table>
       </div>
-    </form>
-    <p id="message" role="status" aria-live="polite"></p>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Date</th><th>Ticket</th><th>Issued at</th><th>First called at</th>
-            <th>Waiting (sec)</th><th>Counter</th><th>Completed at</th><th>Service elapsed (sec)</th><th>Status</th>
-          </tr>
-        </thead>
-        <tbody id="tickets"></tbody>
-      </table>
-    </div>
+    </section>
   </main>
   <script>
     const base = document.body.dataset.base;
-    const form = document.getElementById('filters');
+    const loginPanel = document.getElementById('loginPanel');
+    const reportPanel = document.getElementById('reportPanel');
+    const loginForm = document.getElementById('loginForm');
     const password = document.getElementById('password');
+    const loginMessage = document.getElementById('loginMessage');
+    const loginButton = document.getElementById('loginButton');
+    const form = document.getElementById('filters');
     const from = document.getElementById('from');
     const to = document.getElementById('to');
     const message = document.getElementById('message');
     const loadButton = document.getElementById('load');
     const exportButton = document.getElementById('export');
+    const deleteButton = document.getElementById('delete');
+    const selectAll = document.getElementById('selectAll');
     const tbody = document.getElementById('tickets');
-    const columns = ['date', 'ticket', 'issuedAt', 'calledAt', 'waitingSeconds', 'counterNo', 'completedAt', 'serviceSeconds', 'status'];
+    const columns = ['date', 'ticket', 'issuedAt', 'calledAt', 'waitingTime', 'counterNo', 'completedAt', 'serviceTime', 'status'];
+    let reportToken = '';
     from.value = document.body.dataset.today;
     to.value = document.body.dataset.today;
 
-    function requestBody() {
-      return { password: password.value, from: from.value, to: to.value };
+    async function readError(response) {
+      try {
+        const error = await response.json();
+        return error.message || 'Request failed.';
+      } catch (_) {
+        return 'Request failed.';
+      }
     }
-    async function request(url) {
+    async function request(url, extra) {
       const response = await fetch(base + url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(requestBody()),
+        body: JSON.stringify(Object.assign({ token: reportToken, from: from.value, to: to.value }, extra || {})),
       });
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Request failed.');
-      }
+      if (!response.ok) throw new Error(await readError(response));
       return response;
     }
-    form.addEventListener('submit', async (event) => {
-      event.preventDefault();
+    function updateSelection() {
+      const boxes = Array.from(tbody.querySelectorAll('input[type="checkbox"]'));
+      const selected = boxes.filter((box) => box.checked).length;
+      deleteButton.disabled = selected === 0;
+      deleteButton.textContent = 'Delete selected (' + selected + ')';
+      selectAll.checked = boxes.length > 0 && selected === boxes.length;
+      selectAll.indeterminate = selected > 0 && selected < boxes.length;
+    }
+    async function loadTickets() {
       loadButton.disabled = true;
       message.textContent = 'Loading report...';
       try {
@@ -96,6 +128,13 @@
         const data = await response.json();
         tbody.replaceChildren(...data.tickets.map((ticket) => {
           const row = document.createElement('tr');
+          const selectCell = document.createElement('td');
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.value = ticket.id;
+          checkbox.setAttribute('aria-label', 'Select ticket ' + ticket.ticket);
+          selectCell.appendChild(checkbox);
+          row.appendChild(selectCell);
           columns.forEach((key) => {
             const cell = document.createElement('td');
             cell.textContent = ticket[key] == null ? '' : String(ticket[key]);
@@ -103,11 +142,60 @@
           });
           return row;
         }));
-        message.textContent = `${data.tickets.length} ticket(s).`;
+        updateSelection();
+        message.textContent = data.tickets.length + ' ticket(s).';
       } catch (error) {
         message.textContent = error.message || 'Could not load report.';
       } finally {
         loadButton.disabled = false;
+      }
+    }
+    loginForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      loginButton.disabled = true;
+      loginMessage.textContent = 'Signing in...';
+      try {
+        const response = await fetch(base + '/api/reports/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: password.value }),
+        });
+        if (!response.ok) throw new Error(await readError(response));
+        const data = await response.json();
+        reportToken = data.token;
+        password.value = '';
+        loginPanel.hidden = true;
+        reportPanel.hidden = false;
+        await loadTickets();
+      } catch (error) {
+        loginMessage.textContent = error.message || 'Could not sign in.';
+      } finally {
+        loginButton.disabled = false;
+      }
+    });
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      await loadTickets();
+    });
+    selectAll.addEventListener('change', () => {
+      tbody.querySelectorAll('input[type="checkbox"]').forEach((box) => { box.checked = selectAll.checked; });
+      updateSelection();
+    });
+    tbody.addEventListener('change', updateSelection);
+    deleteButton.addEventListener('click', async () => {
+      const ids = Array.from(tbody.querySelectorAll('input[type="checkbox"]:checked')).map((box) => box.value);
+      if (!ids.length || !window.confirm('Delete ' + ids.length + ' selected report row(s)? This cannot be undone.')) return;
+      deleteButton.disabled = true;
+      message.textContent = 'Deleting selected rows...';
+      try {
+        const response = await request('/api/reports/tickets/delete', { ids });
+        const result = await response.json();
+        await loadTickets();
+        message.textContent = result.deleted + ' report row(s) deleted.';
+      } catch (error) {
+        message.textContent = error.message || 'Could not delete report rows.';
+      } finally {
+        updateSelection();
       }
     });
     exportButton.addEventListener('click', async () => {
@@ -117,8 +205,12 @@
         const response = await request('/api/reports/tickets.csv');
         const url = URL.createObjectURL(await response.blob());
         const link = document.createElement('a');
+        const now = new Date();
+        const pad = (value, size) => String(value).padStart(size || 2, '0');
+        const stamp = String(now.getFullYear()) + pad(now.getMonth() + 1) + pad(now.getDate()) + '-' +
+          pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds()) + pad(now.getMilliseconds(), 3);
         link.href = url;
-        link.download = 'ukqms-report.csv';
+        link.download = 'ukqms-report-' + stamp + '.csv';
         link.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         message.textContent = 'CSV downloaded.';
