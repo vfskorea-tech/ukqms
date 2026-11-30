@@ -31,11 +31,27 @@
     table{width:100%;min-width:1120px;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}
     th,td{padding:10px 12px;border-bottom:1px solid var(--border);text-align:left}
     th{background:var(--neutral-100);color:var(--muted);font-size:13px;font-weight:800}
-    .filters-row th{background:var(--surface);padding-top:6px;padding-bottom:10px}
-    .filters-row input{width:100%;height:38px;padding:0 10px;font-size:13px;border-radius:9px;background:var(--bg);transition:border-color .15s,box-shadow .15s}.filters-row input:focus{background:var(--surface)}
-    .th-title{display:flex;align-items:center;gap:8px}
+    .th-title{display:flex;align-items:center;gap:6px;min-height:34px}
+    .sort-button,.filter-button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:32px;padding:4px 7px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:13px;font-weight:800;white-space:nowrap;cursor:pointer}
+    .sort-button:hover,.filter-button:hover{background:var(--primary-50);color:var(--primary)}
+    .filter-button{width:30px;padding:4px;font-size:14px}
+    .filter-button.active{background:var(--primary-50);color:var(--primary)}
     .th-title input[type=checkbox],.select-cell input{width:18px;height:18px;margin:0;accent-color:var(--primary)}
     .select-cell{display:flex;align-items:center;gap:8px}
+    .filter-menu{position:fixed;z-index:80;width:min(300px,calc(100vw - 24px));max-height:min(420px,calc(100vh - 24px));padding:12px;border:1px solid var(--border);border-radius:14px;background:var(--surface);box-shadow:0 12px 32px rgba(15,30,76,.18);display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:10px}
+    .filter-menu-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .filter-menu-head strong{font-size:14px}
+    .filter-menu-head button{min-height:32px;padding:0 9px;background:var(--neutral-100);color:var(--text)}
+    .filter-menu input[type=search]{width:100%;height:38px;padding:0 10px;font-size:13px;border-radius:9px}
+    .filter-select-all,.filter-option{display:flex;align-items:center;gap:9px;min-height:36px;padding:4px 8px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer}
+    .filter-select-all{border-bottom:1px solid var(--border);border-radius:0}
+    .filter-menu input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--primary)}
+    .filter-values{min-height:40px;max-height:220px;overflow:auto;display:grid;align-content:start;gap:2px}
+    .filter-option{font-weight:500;overflow-wrap:anywhere}
+    .filter-option:hover{background:var(--bg)}
+    .filter-actions{display:flex;justify-content:space-between;gap:8px}
+    .filter-actions button{min-height:38px;padding:0 12px}
+    .filter-actions #doneFilter{margin-left:auto}
     #message,#loginMessage{min-height:22px;margin:0;padding:0 16px 14px;color:var(--muted);font-weight:600}
     .login{position:fixed;inset:0;z-index:70;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
     .lcard{width:100%;max-width:380px;background:var(--surface);border:1px solid var(--border);border-radius:24px;padding:28px 24px;box-shadow:var(--sh)}
@@ -84,27 +100,18 @@
     </section>
     <section class="card table-wrap">
       <table>
-        <thead>
-          <tr>
-            <th><div class="th-title"><input id="selectAll" type="checkbox" aria-label="Select all filtered rows"><span>Date</span></div></th>
-            <th>Token</th><th>Counter</th><th>Issued</th><th>Waiting time</th><th>Called</th><th>Served</th><th>Completed</th><th>Status</th>
-          </tr>
-          <tr class="filters-row">
-            <th><input type="search" data-filter="date" aria-label="Filter date"></th>
-            <th><input type="search" data-filter="ticket" aria-label="Filter token"></th>
-            <th><input type="search" data-filter="counterNo" aria-label="Filter counter"></th>
-            <th><input type="search" data-filter="issuedAt" aria-label="Filter issued time"></th>
-            <th><input type="search" data-filter="waitingTime" aria-label="Filter waiting time"></th>
-            <th><input type="search" data-filter="calledAt" aria-label="Filter called time"></th>
-            <th><input type="search" data-filter="serviceTime" aria-label="Filter served time"></th>
-            <th><input type="search" data-filter="completedAt" aria-label="Filter completed time"></th>
-            <th><input type="search" data-filter="status" aria-label="Filter status"></th>
-          </tr>
-        </thead>
+        <thead><tr id="columnHeaders"></tr></thead>
         <tbody id="tickets"></tbody>
       </table>
     </section>
   </main>
+  <div id="filterMenu" class="filter-menu" role="dialog" aria-label="Column value filter" hidden>
+    <div class="filter-menu-head"><strong id="filterMenuTitle"></strong><button id="closeFilter" type="button" aria-label="Close filter">×</button></div>
+    <input id="filterSearch" type="search" aria-label="Search filter values" placeholder="Search values">
+    <label class="filter-select-all"><input id="filterSelectAll" type="checkbox"><span>Select all</span></label>
+    <div id="filterValues" class="filter-values"></div>
+    <div class="filter-actions"><button id="clearFilter" type="button">Clear</button><button id="doneFilter" type="button">Done</button></div>
+  </div>
   <script>
     const base = document.body.dataset.base;
     const loginPanel = document.getElementById('loginPanel');
@@ -121,18 +128,31 @@
     const loadButton = document.getElementById('load');
     const exportButton = document.getElementById('export');
     const deleteButton = document.getElementById('delete');
-    const selectAll = document.getElementById('selectAll');
     const tbody = document.getElementById('tickets');
-    const filterInputs = Array.from(document.querySelectorAll('[data-filter]'));
+    const columnHeaders = document.getElementById('columnHeaders');
+    const filterMenu = document.getElementById('filterMenu');
+    const filterMenuTitle = document.getElementById('filterMenuTitle');
+    const filterSearch = document.getElementById('filterSearch');
+    const filterSelectAll = document.getElementById('filterSelectAll');
+    const filterValues = document.getElementById('filterValues');
     const columns = [
       ['date', 'date'], ['ticket', 'ticket'], ['counterNo', 'counterNo'], ['issuedAt', 'issuedAt'],
       ['waitingTime', 'waitingTime'], ['calledAt', 'calledAt'], ['serviceTime', 'serviceTime'],
       ['completedAt', 'completedAt'], ['status', 'status'],
     ];
+    const columnLabels = { date: 'Date', ticket: 'Token', counterNo: 'Counter', issuedAt: 'Issued', waitingTime: 'Waiting time', calledAt: 'Called', serviceTime: 'Served', completedAt: 'Completed', status: 'Status' };
+    let selectAll;
     let reportToken = '';
     let tickets = [];
     let visibleTickets = [];
     const selected = new Set();
+    const selectedFilters = new Map();
+    const sortButtons = new Map();
+    let sortState = null;
+    let activeFilterKey = null;
+    let activeFilterButton = null;
+    let activeFilterOptions = [];
+    renderColumnHeaders();
     from.value = document.body.dataset.today;
     to.value = document.body.dataset.today;
 
@@ -148,6 +168,134 @@
       });
       if (!response.ok) throw new Error(await readError(response));
       return response;
+    }
+    function valueFor(ticket, key) {
+      const value = ticket[key];
+      return value == null ? '' : String(value);
+    }
+    function compareText(a, b) {
+      return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+    }
+    function renderColumnHeaders() {
+      columnHeaders.replaceChildren(...columns.map(([key]) => {
+        const th = document.createElement('th');
+        th.scope = 'col';
+        const title = document.createElement('div');
+        title.className = 'th-title';
+        if (key === 'date') {
+          selectAll = document.createElement('input');
+          selectAll.type = 'checkbox';
+          selectAll.id = 'selectAll';
+          selectAll.setAttribute('aria-label', 'Select all filtered rows');
+          title.appendChild(selectAll);
+        }
+        const sortButton = document.createElement('button');
+        sortButton.type = 'button';
+        sortButton.className = 'sort-button';
+        sortButton.setAttribute('aria-label', 'Sort by ' + columnLabels[key]);
+        const label = document.createElement('span');
+        label.textContent = columnLabels[key];
+        const indicator = document.createElement('span');
+        indicator.className = 'sort-indicator';
+        sortButton.append(label, indicator);
+        sortButton.addEventListener('click', () => {
+          sortState = sortState && sortState.key === key
+            ? { key, direction: sortState.direction === 'asc' ? 'desc' : 'asc' }
+            : { key, direction: 'asc' };
+          updateSortButtons();
+          applyFilters();
+        });
+        title.appendChild(sortButton);
+        const filterButton = document.createElement('button');
+        filterButton.type = 'button';
+        filterButton.className = 'filter-button';
+        filterButton.dataset.filterKey = key;
+        filterButton.textContent = '▾';
+        filterButton.setAttribute('aria-label', 'Filter ' + columnLabels[key]);
+        filterButton.setAttribute('aria-haspopup', 'dialog');
+        filterButton.setAttribute('aria-expanded', 'false');
+        filterButton.setAttribute('aria-pressed', 'false');
+        filterButton.addEventListener('click', () => {
+          if (activeFilterButton === filterButton && !filterMenu.hidden) closeFilterMenu();
+          else openFilterMenu(key, filterButton);
+        });
+        title.appendChild(filterButton);
+        th.appendChild(title);
+        sortButtons.set(key, { button: sortButton, th });
+        return th;
+      }));
+      updateSortButtons();
+    }
+    function updateSortButtons() {
+      sortButtons.forEach(({ button, th }, key) => {
+        const active = sortState && sortState.key === key;
+        button.querySelector('.sort-indicator').textContent = active ? (sortState.direction === 'asc' ? '↑' : '↓') : '↕';
+        if (active) th.setAttribute('aria-sort', sortState.direction === 'asc' ? 'ascending' : 'descending');
+        else th.removeAttribute('aria-sort');
+      });
+    }
+    function updateFilterButtons() {
+      columnHeaders.querySelectorAll('[data-filter-key]').forEach((button) => {
+        const active = selectedFilters.has(button.dataset.filterKey);
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+      });
+    }
+    function updateFilterSelectAll() {
+      const checkboxes = Array.from(filterValues.querySelectorAll('input[data-filter-value]'));
+      const checked = checkboxes.filter((checkbox) => checkbox.checked).length;
+      filterSelectAll.checked = checkboxes.length > 0 && checked === checkboxes.length;
+      filterSelectAll.indeterminate = checked > 0 && checked < checkboxes.length;
+    }
+    function applyFilterSearch() {
+      const query = filterSearch.value.trim().toLocaleLowerCase();
+      filterValues.querySelectorAll('.filter-option').forEach((option) => {
+        option.hidden = !option.dataset.searchValue.includes(query);
+      });
+    }
+    function positionFilterMenu(button) {
+      const rect = button.getBoundingClientRect();
+      const width = Math.min(300, window.innerWidth - 24);
+      filterMenu.style.width = width + 'px';
+      const height = filterMenu.getBoundingClientRect().height;
+      const left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12));
+      let top = rect.bottom + 6;
+      if (top + height > window.innerHeight - 12) top = Math.max(12, rect.top - height - 6);
+      filterMenu.style.left = left + 'px';
+      filterMenu.style.top = top + 'px';
+    }
+    function openFilterMenu(key, button) {
+      closeFilterMenu();
+      activeFilterKey = key;
+      activeFilterButton = button;
+      activeFilterOptions = Array.from(new Set(tickets.map((ticket) => valueFor(ticket, key)))).sort(compareText);
+      const selectedValues = selectedFilters.get(key);
+      filterMenuTitle.textContent = 'Filter ' + columnLabels[key];
+      filterSearch.value = '';
+      filterValues.replaceChildren(...activeFilterOptions.map((value) => {
+        const option = document.createElement('label');
+        option.className = 'filter-option';
+        option.dataset.searchValue = (value || 'blanks').toLocaleLowerCase();
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.dataset.filterValue = value;
+        checkbox.checked = !selectedValues || selectedValues.has(value);
+        option.append(checkbox, document.createTextNode(value || '(Blanks)'));
+        return option;
+      }));
+      filterMenu.hidden = false;
+      button.setAttribute('aria-expanded', 'true');
+      applyFilterSearch();
+      updateFilterSelectAll();
+      positionFilterMenu(button);
+      filterSearch.focus();
+    }
+    function closeFilterMenu() {
+      if (activeFilterButton) activeFilterButton.setAttribute('aria-expanded', 'false');
+      filterMenu.hidden = true;
+      activeFilterButton = null;
+      activeFilterKey = null;
+      activeFilterOptions = [];
     }
     function updateSelection() {
       const selectedVisible = visibleTickets.filter((ticket) => selected.has(ticket.id)).length;
@@ -183,11 +331,22 @@
       message.textContent = visibleTickets.length + ' of ' + tickets.length + ' tickets shown.';
     }
     function applyFilters() {
-      const queries = filterInputs.map((input) => input.value.trim().toLowerCase());
-      visibleTickets = tickets.filter((ticket) => filterInputs.every((input, index) => {
-        const query = queries[index];
-        return !query || String(ticket[input.dataset.filter] == null ? '' : ticket[input.dataset.filter]).toLowerCase().includes(query);
+      visibleTickets = tickets.filter((ticket) => columns.every(([key]) => {
+        const selectedValues = selectedFilters.get(key);
+        return !selectedValues || selectedValues.has(valueFor(ticket, key));
       }));
+      if (sortState) {
+        const { key, direction } = sortState;
+        visibleTickets.sort((left, right) => {
+          const a = left[key];
+          const b = right[key];
+          const aEmpty = a == null || a === '';
+          const bEmpty = b == null || b === '';
+          if (aEmpty || bEmpty) return aEmpty === bEmpty ? 0 : (aEmpty ? 1 : -1);
+          const result = typeof a === 'number' && typeof b === 'number' ? a - b : compareText(String(a), String(b));
+          return direction === 'asc' ? result : -result;
+        });
+      }
       renderRows();
     }
     async function loadTickets() {
@@ -230,7 +389,45 @@
       }
     });
     form.addEventListener('submit', async (event) => { event.preventDefault(); await loadTickets(); });
-    filterInputs.forEach((input) => input.addEventListener('input', applyFilters));
+    filterSearch.addEventListener('input', applyFilterSearch);
+    filterMenu.addEventListener('change', (event) => {
+      if (!activeFilterKey) return;
+      if (event.target === filterSelectAll) {
+        if (filterSelectAll.checked) selectedFilters.delete(activeFilterKey);
+        else selectedFilters.set(activeFilterKey, new Set());
+        filterValues.querySelectorAll('input[data-filter-value]').forEach((checkbox) => { checkbox.checked = filterSelectAll.checked; });
+        updateFilterButtons();
+        updateFilterSelectAll();
+        applyFilters();
+        return;
+      }
+      const checkbox = event.target.closest('input[data-filter-value]');
+      if (!checkbox) return;
+      const next = new Set(selectedFilters.get(activeFilterKey) || activeFilterOptions);
+      if (checkbox.checked) next.add(checkbox.dataset.filterValue);
+      else next.delete(checkbox.dataset.filterValue);
+      if (activeFilterOptions.length && activeFilterOptions.every((value) => next.has(value))) selectedFilters.delete(activeFilterKey);
+      else selectedFilters.set(activeFilterKey, next);
+      updateFilterButtons();
+      updateFilterSelectAll();
+      applyFilters();
+    });
+    document.getElementById('clearFilter').addEventListener('click', () => {
+      if (!activeFilterKey) return;
+      selectedFilters.delete(activeFilterKey);
+      filterValues.querySelectorAll('input[data-filter-value]').forEach((checkbox) => { checkbox.checked = true; });
+      updateFilterButtons();
+      updateFilterSelectAll();
+      applyFilters();
+    });
+    document.getElementById('closeFilter').addEventListener('click', closeFilterMenu);
+    document.getElementById('doneFilter').addEventListener('click', closeFilterMenu);
+    document.addEventListener('pointerdown', (event) => {
+      if (activeFilterButton && !filterMenu.contains(event.target) && !event.target.closest('.filter-button')) closeFilterMenu();
+    });
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeFilterMenu(); });
+    document.addEventListener('scroll', closeFilterMenu, true);
+    window.addEventListener('resize', closeFilterMenu);
     selectAll.addEventListener('change', () => {
       visibleTickets.forEach((ticket) => selectAll.checked ? selected.add(ticket.id) : selected.delete(ticket.id));
       renderRows();
