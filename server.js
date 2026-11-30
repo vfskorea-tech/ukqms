@@ -3,9 +3,11 @@ const fs = require('fs');
 const path = require('path');
 const http = require('http');
 const crypto = require('crypto');
+const os = require('os');
 const express = require('express');
 const { Server } = require('socket.io');
 const webPush = require('web-push');
+const oracledb = require('oracledb');
 
 const ENV_PATH = path.join(__dirname, '.env');
 function parseEnv(text) {
@@ -107,6 +109,7 @@ function makeLimiter(max, windowMs) {
 }
 const joinLimiter = makeLimiter(10, 60 * 1000);
 const loginLimiter = makeLimiter(10, 60 * 1000);
+const dbCheckLimiter = makeLimiter(5, 60 * 1000);
 
 function adminSig(exp) {
   return crypto.createHmac('sha256', ENTRY_SECRET + '|' + ADMIN_PASSWORD).update('admin|' + exp).digest('hex');
@@ -366,6 +369,52 @@ function sendPage(name) {
 const router = express.Router();
 router.get('/', sendPage('index.html'));
 router.get('/admin', sendPage('admin.html'));
+router.get('/db-check', sendPage('db-check.html'));
+router.post('/api/db-check', express.json({ limit: '1kb' }), async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (!dbCheckLimiter.hit(req.ip)) return res.status(429).json({ ok: false, message: 'Too many attempts. Try again shortly.' });
+  if (!isObj(req.body) || typeof req.body.password !== 'string' || req.body.password.length > 200 ||
+      !safeEqual(req.body.password, ADMIN_PASSWORD)) {
+    return res.status(401).json({ ok: false, message: 'Invalid UKQMS admin password.' });
+  }
+
+  const user = env('DB_USER', 'APPUSER');
+  const password = env('DB_PASSWORD', '');
+  const connectString = env('DB_CONNECT_STRING', '');
+  const configDir = env('TNS_ADMIN', path.join(os.homedir(), 'wallet')).replace(/^~(?=\/|$)/, os.homedir());
+  const walletPassword = env('DB_WALLET_PASSWORD', '');
+  const missing = [
+    ['DB_PASSWORD', password],
+    ['DB_CONNECT_STRING', connectString],
+    ['TNS_ADMIN', configDir],
+  ].filter(([, value]) => !value).map(([name]) => name);
+  if (missing.length) {
+    return res.status(503).json({ ok: false, message: `Missing database settings: ${missing.join(', ')}` });
+  }
+
+  let connection;
+  try {
+    connection = await oracledb.getConnection({
+      user,
+      password,
+      connectString,
+      configDir,
+      walletLocation: configDir,
+      ...(walletPassword ? { walletPassword } : {}),
+    });
+    const result = await connection.execute('SELECT USER FROM DUAL');
+    return res.json({ ok: true, user: result.rows[0][0] });
+  } catch (error) {
+    console.error('[db-check] Oracle connection failed:', error.message);
+    return res.status(503).json({ ok: false, message: 'Oracle connection failed. Check server logs.' });
+  } finally {
+    if (connection) {
+      try { await connection.close(); } catch (error) {
+        console.error('[db-check] Oracle connection close failed:', error.message);
+      }
+    }
+  }
+});
 router.get('/staff', sendPage('staff.html'));
 router.get('/q/:token', (req, res) => {
   if (!TOKEN_RE.test(req.params.token)) return res.status(404).type('text/plain').send('Not found');
