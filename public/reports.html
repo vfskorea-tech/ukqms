@@ -142,7 +142,8 @@
     ];
     const columnLabels = { date: 'Date', ticket: 'Token', counterNo: 'Counter', issuedAt: 'Issued', waitingTime: 'Waiting time', calledAt: 'Called', serviceTime: 'Served', completedAt: 'Completed', status: 'Status' };
     let selectAll;
-    let reportToken = '';
+    const REPORT_TOKEN_KEY = 'ukqmsReportToken';
+    let reportToken = sessionStorage.getItem(REPORT_TOKEN_KEY) || '';
     let tickets = [];
     let visibleTickets = [];
     const selected = new Set();
@@ -166,7 +167,11 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(Object.assign({ token: reportToken, from: from.value, to: to.value }, extra || {})),
       });
-      if (!response.ok) throw new Error(await readError(response));
+      if (!response.ok) {
+        const error = new Error(await readError(response));
+        error.status = response.status;
+        throw error;
+      }
       return response;
     }
     function valueFor(ticket, key) {
@@ -359,6 +364,19 @@
         selected.clear();
         applyFilters();
       } catch (error) {
+        if (error.status === 401) {
+          reportToken = '';
+          sessionStorage.removeItem(REPORT_TOKEN_KEY);
+          tickets = [];
+          visibleTickets = [];
+          selected.clear();
+          tbody.replaceChildren();
+          loginPanel.hidden = false;
+          reportHeader.hidden = true;
+          reportMain.hidden = true;
+          loginMessage.textContent = 'Your report session has expired. Please sign in again.';
+          return;
+        }
         message.textContent = error.message || 'Could not load report.';
       } finally {
         loadButton.disabled = false;
@@ -376,6 +394,7 @@
         });
         if (!response.ok) throw new Error(await readError(response));
         const result = await response.json();
+        sessionStorage.setItem(REPORT_TOKEN_KEY, result.token);
         reportToken = result.token;
         password.value = '';
         loginPanel.hidden = true;
@@ -441,6 +460,7 @@
     });
     document.getElementById('logout').addEventListener('click', () => {
       reportToken = '';
+      sessionStorage.removeItem(REPORT_TOKEN_KEY);
       tickets = [];
       visibleTickets = [];
       selected.clear();
@@ -485,6 +505,12 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       message.textContent = 'CSV downloaded.';
     });
+    if (reportToken) {
+      loginPanel.hidden = true;
+      reportHeader.hidden = false;
+      reportMain.hidden = false;
+      loadTickets();
+    }
   </script>
 </body>
 </html>
