@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>UKQMS ticket report</title>
+  <style>
+    :root{font:16px system-ui,sans-serif;color:#172033;background:#f5f7fa}
+    *{box-sizing:border-box}
+    body{margin:0;padding:24px}
+    main{max-width:1180px;margin:auto}
+    h1{margin:0 0 18px;font-size:26px}
+    form,.table-wrap{padding:18px;background:#fff;border:1px solid #dfe5ed;border-radius:12px}
+    form{display:grid;grid-template-columns:repeat(4,minmax(120px,1fr));gap:12px;align-items:end}
+    label{display:grid;gap:6px;font-weight:650}
+    input,button{height:42px;padding:0 10px;border:1px solid #bac5d3;border-radius:8px;font:inherit}
+    button{background:#0033a0;color:#fff;border:0;font-weight:700;cursor:pointer}
+    button:disabled{opacity:.55;cursor:wait}
+    .actions{display:flex;gap:8px}
+    #message{min-height:24px;margin:12px 0}
+    .table-wrap{overflow:auto;padding:0}
+    table{width:100%;border-collapse:collapse;white-space:nowrap}
+    th,td{padding:10px 12px;border-bottom:1px solid #e4e9f0;text-align:left}
+    th{background:#eef2f8;font-size:13px}
+    @media(max-width:760px){body{padding:14px}form{grid-template-columns:1fr 1fr}.actions{grid-column:1/-1}}
+    @media(max-width:420px){form{grid-template-columns:1fr}}
+  </style>
+</head>
+<body data-base="__BASE__" data-today="__TODAY__">
+  <main>
+    <h1>UKQMS ticket report</h1>
+    <form id="filters">
+      <label>UKQMS admin password
+        <input id="password" type="password" autocomplete="current-password" required>
+      </label>
+      <label>From
+        <input id="from" type="date" required>
+      </label>
+      <label>To
+        <input id="to" type="date" required>
+      </label>
+      <div class="actions">
+        <button id="load" type="submit">Show report</button>
+        <button id="export" type="button">Export CSV</button>
+      </div>
+    </form>
+    <p id="message" role="status" aria-live="polite"></p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th><th>Ticket</th><th>Issued at</th><th>First called at</th>
+            <th>Waiting (sec)</th><th>Counter</th><th>Completed at</th><th>Service elapsed (sec)</th><th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="tickets"></tbody>
+      </table>
+    </div>
+  </main>
+  <script>
+    const base = document.body.dataset.base;
+    const form = document.getElementById('filters');
+    const password = document.getElementById('password');
+    const from = document.getElementById('from');
+    const to = document.getElementById('to');
+    const message = document.getElementById('message');
+    const loadButton = document.getElementById('load');
+    const exportButton = document.getElementById('export');
+    const tbody = document.getElementById('tickets');
+    const columns = ['date', 'ticket', 'issuedAt', 'calledAt', 'waitingSeconds', 'counterNo', 'completedAt', 'serviceSeconds', 'status'];
+    from.value = document.body.dataset.today;
+    to.value = document.body.dataset.today;
+
+    function requestBody() {
+      return { password: password.value, from: from.value, to: to.value };
+    }
+    async function request(url) {
+      const response = await fetch(base + url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(requestBody()),
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Request failed.');
+      }
+      return response;
+    }
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      loadButton.disabled = true;
+      message.textContent = 'Loading report...';
+      try {
+        const response = await request('/api/reports/tickets');
+        const data = await response.json();
+        tbody.replaceChildren(...data.tickets.map((ticket) => {
+          const row = document.createElement('tr');
+          columns.forEach((key) => {
+            const cell = document.createElement('td');
+            cell.textContent = ticket[key] == null ? '' : String(ticket[key]);
+            row.appendChild(cell);
+          });
+          return row;
+        }));
+        message.textContent = `${data.tickets.length} ticket(s).`;
+      } catch (error) {
+        message.textContent = error.message || 'Could not load report.';
+      } finally {
+        loadButton.disabled = false;
+      }
+    });
+    exportButton.addEventListener('click', async () => {
+      exportButton.disabled = true;
+      message.textContent = 'Preparing CSV...';
+      try {
+        const response = await request('/api/reports/tickets.csv');
+        const url = URL.createObjectURL(await response.blob());
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'ukqms-report.csv';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        message.textContent = 'CSV downloaded.';
+      } catch (error) {
+        message.textContent = error.message || 'Could not export CSV.';
+      } finally {
+        exportButton.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
