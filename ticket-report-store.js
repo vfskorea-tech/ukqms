@@ -14,12 +14,14 @@ const CREATE_TABLE_SQL = `
     COMPLETED_AT_MS NUMBER(13),
     COUNTER_NO NUMBER(2),
     STATUS VARCHAR2(12) NOT NULL,
+    IS_VISIBLE NUMBER(1) DEFAULT 1 NOT NULL,
     UPDATED_AT_MS NUMBER(13) NOT NULL,
     CONSTRAINT UQ_UKQMS_TICK_DAY UNIQUE (ENVIRONMENT, TICKET_DATE, COUNTRY_CODE, TICKET_NUMBER),
     CONSTRAINT CK_UKQMS_TICK_STATUS CHECK (
       STATUS IN ('WAITING', 'CALLED', 'HELD', 'RETURNED', 'DONE', 'AWAY', 'CANCELLED', 'REJECT')
     ),
-    CONSTRAINT CK_UKQMS_TICK_ENV CHECK (ENVIRONMENT IN ('UAT', 'PROD'))
+    CONSTRAINT CK_UKQMS_TICK_ENV CHECK (ENVIRONMENT IN ('UAT', 'PROD')),
+    CONSTRAINT CK_UKQMS_TICK_VISIBLE CHECK (IS_VISIBLE IN (0, 1))
   )
 `;
 
@@ -35,6 +37,22 @@ BEGIN
    WHERE TABLE_NAME = 'UKQMS_TICKET_REPORT' AND CONSTRAINT_NAME = 'CK_UKQMS_TICK_STATUS';
   IF constraint_count > 0 THEN
     EXECUTE IMMEDIATE 'ALTER TABLE UKQMS_TICKET_REPORT DROP CONSTRAINT CK_UKQMS_TICK_STATUS';
+  END IF;
+END;`;
+
+const VISIBLE_COLUMN_MIGRATION_SQL = `DECLARE
+  column_count NUMBER;
+  constraint_count NUMBER;
+BEGIN
+  SELECT COUNT(*) INTO column_count FROM USER_TAB_COLUMNS
+   WHERE TABLE_NAME = 'UKQMS_TICKET_REPORT' AND COLUMN_NAME = 'IS_VISIBLE';
+  IF column_count = 0 THEN
+    EXECUTE IMMEDIATE 'ALTER TABLE UKQMS_TICKET_REPORT ADD (IS_VISIBLE NUMBER(1) DEFAULT 1 NOT NULL)';
+  END IF;
+  SELECT COUNT(*) INTO constraint_count FROM USER_CONSTRAINTS
+   WHERE TABLE_NAME = 'UKQMS_TICKET_REPORT' AND CONSTRAINT_NAME = 'CK_UKQMS_TICK_VISIBLE';
+  IF constraint_count = 0 THEN
+    EXECUTE IMMEDIATE 'ALTER TABLE UKQMS_TICKET_REPORT ADD CONSTRAINT CK_UKQMS_TICK_VISIBLE CHECK (IS_VISIBLE IN (0, 1))';
   END IF;
 END;`;
 
@@ -66,7 +84,7 @@ const SELECT_TICKETS_SQL = `
   SELECT TICKET_ID, TICKET_DATE, TICKET_NUMBER, COUNTRY_CODE, ISSUED_AT_MS,
          FIRST_CALLED_AT_MS, COMPLETED_AT_MS, COUNTER_NO, STATUS
   FROM UKQMS_TICKET_REPORT
-  WHERE ENVIRONMENT = :environment AND TICKET_DATE BETWEEN :fromDate AND :toDate
+  WHERE IS_VISIBLE = 1 AND ENVIRONMENT = :environment AND TICKET_DATE BETWEEN :fromDate AND :toDate
   ORDER BY ISSUED_AT_MS, TICKET_ID
 `;
 
@@ -125,6 +143,7 @@ function createTicketReportStore(config) {
             if (error.errorNum !== 955) throw error;
           }
           await connection.execute(STATUS_CHECK_MIGRATION_SQL);
+          await connection.execute(VISIBLE_COLUMN_MIGRATION_SQL);
         });
       })();
     }
@@ -180,12 +199,12 @@ function createTicketReportStore(config) {
     });
   }
 
-  async function deleteTickets(ids) {
+  async function hideTickets(ids) {
     await writeQueue;
     await ensureSchema();
     return withConnection(async (connection) => {
       const result = await connection.executeMany(
-        'DELETE FROM UKQMS_TICKET_REPORT WHERE TICKET_ID = :ticketId AND ENVIRONMENT = :environment',
+        'UPDATE UKQMS_TICKET_REPORT SET IS_VISIBLE = 0 WHERE TICKET_ID = :ticketId AND ENVIRONMENT = :environment AND IS_VISIBLE = 1',
         ids.map((ticketId) => ({ ticketId, environment: config.environment })),
         { autoCommit: true }
       );
@@ -201,7 +220,7 @@ function createTicketReportStore(config) {
     poolPromise = null;
   }
 
-  return { checkConnection, saveTicket, listTickets, deleteTickets, close };
+  return { checkConnection, saveTicket, listTickets, hideTickets, close };
 }
 
 module.exports = { createTicketReportStore };

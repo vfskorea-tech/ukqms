@@ -524,11 +524,11 @@ router.post('/api/reports/tickets/delete', express.json({ limit: '1mb' }), async
     return res.status(400).json({ ok: false, message: 'Choose valid report rows to delete.' });
   }
   try {
-    const deleted = await ticketReportStore.deleteTickets(ids);
-    return res.json({ ok: true, deleted });
+    const hidden = await ticketReportStore.hideTickets(ids);
+    return res.json({ ok: true, hidden });
   } catch (error) {
-    console.error('[reports] ticket delete failed:', error.message);
-    return res.status(503).json({ ok: false, message: 'Report delete failed. Check server logs.' });
+    console.error('[reports] ticket hide failed:', error.message);
+    return res.status(503).json({ ok: false, message: 'Report update failed. Check server logs.' });
   }
 });
 router.post('/api/reports/tickets.csv', express.json({ limit: '2kb' }), async (req, res) => {

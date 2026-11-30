@@ -255,16 +255,16 @@
     });
     deleteButton.addEventListener('click', async () => {
       const ids = Array.from(selected);
-      if (!ids.length || !window.confirm('Delete ' + ids.length + ' selected report row(s)? This cannot be undone.')) return;
+      if (!ids.length || !window.confirm('Remove ' + ids.length + ' selected report row(s) from the report? The data will be retained in the database.')) return;
       deleteButton.disabled = true;
       message.textContent = 'Deleting selected rows...';
       try {
         const response = await request('/api/reports/tickets/delete', { ids });
         const result = await response.json();
         await loadTickets();
-        message.textContent = result.deleted + ' report row(s) deleted.';
+        message.textContent = result.hidden + ' report row(s) removed.';
       } catch (error) {
-        message.textContent = error.message || 'Could not delete report rows.';
+        message.textContent = error.message || 'Could not remove report rows.';
       } finally {
         updateSelection();
       }
