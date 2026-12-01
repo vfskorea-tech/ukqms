@@ -171,9 +171,9 @@ function createTicketReportStore(config) {
       ticketNumber: ticket.number,
       countryCode: ticket.country,
       issuedAtMs: ticket.issuedAt,
-      firstCalledAtMs: ticket.firstCalledAt,
-      completedAtMs: ticket.completedAt,
-      counterNo: ticket.counterNo,
+      firstCalledAtMs: { val: ticket.firstCalledAt, type: oracledb.NUMBER },
+      completedAtMs: { val: ticket.completedAt, type: oracledb.NUMBER },
+      counterNo: { val: ticket.counterNo, type: oracledb.NUMBER },
       status: ticket.status,
       updatedAtMs: Date.now(),
     };
