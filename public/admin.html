@@ -156,7 +156,7 @@ kbd{display:none;font:700 14px var(--font);padding:2px 7px;border-radius:6px;bac
     <label for="loginCounter" data-i18n="counter_label"></label>
     <select id="loginCounter">
   <option value="1">ID DESK</option>
-  <option value="2">Manager</option>
+  <option value="2">Lounge</option>
   <option value="9">Counter 9</option>
   <option value="10">Counter 10</option>
 </select>
@@ -482,7 +482,7 @@ kbd{display:none;font:700 14px var(--font);padding:2px 7px;border-radius:6px;bac
   });
   $('undoBtn').addEventListener('click', function () { socket.emit('admin-undo-close', {}); hideUndo(); });
 
-  var COUNTER_NAMES = { 1: 'ID DESK', 2: 'Manager', 9: 'Counter 9', 10: 'Counter 10' };
+  var COUNTER_NAMES = { 1: 'ID DESK', 2: 'Lounge', 9: 'Counter 9', 10: 'Counter 10' };
   function updateCounterBadge() { $('cbText').textContent = t('counter_name', { n: myCounter, name: COUNTER_NAMES[myCounter] || myCounter }); }
   (function buildCounterGrid() {
     var g = $('cgrid');

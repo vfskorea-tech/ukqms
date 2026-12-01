@@ -79,7 +79,7 @@ if (ADMIN_PASSWORD === 'counter') console.warn('[security] ADMIN_PASSWORD is the
 if (!REPORT_ADMIN) console.warn('[security] REPORT_ADMIN is not configured; report login is disabled');
 
 const COUNTER_COUNT = 10;
-const COUNTER_NAMES = { 1: 'ID DESK', 2: 'Manager', 9: 'Counter 9', 10: 'Counter 10' };
+const COUNTER_NAMES = { 1: 'ID DESK', 2: 'Lounge', 9: 'Counter 9', 10: 'Counter 10' };
 const ONLINE_MS = 45 * 1000;
 const STATUSES = new Set(['WAITING', 'CALLED', 'HELD', 'RETURNED', 'DONE', 'AWAY', 'CANCELLED', 'REJECT']);
 const TOKEN_RE = /^v_[a-z0-9]{10,40}$/;
