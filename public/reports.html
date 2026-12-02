@@ -152,14 +152,14 @@
       ['completedAt', 'completedAt'], ['status', 'status'],
     ];
     const columnLabels = { date: 'Date', ticket: 'Token', counterNo: 'Counter', issuedAt: 'Issued', waitingTime: 'Waiting time', calledAt: 'Called', serviceTime: 'Served', completedAt: 'Completed', status: 'Status' };
-    const statusMap = { waiting: 'waiting', called: 'called', completed: 'done', served: 'done', cancelled: 'cancelled', away: 'away', no_show: 'cancelled', no-show: 'cancelled' };
+    const statusMap = { waiting: 'waiting', called: 'called', held: 'called', returned: 'called', done: 'done', away: 'away', cancelled: 'cancelled', reject: 'cancelled' };
     function statusClass(value) {
       const key = (value || '').toLowerCase();
       return statusMap[key] || 'waiting';
     }
     function statusLabel(value) {
       const key = (value || '').toLowerCase();
-      const labels = { waiting: 'Waiting', called: 'Called', completed: 'Completed', served: 'Served', cancelled: 'Cancelled', away: 'Away', no_show: 'No Show', 'no-show': 'No Show' };
+      const labels = { waiting: 'Waiting', called: 'Called', held: 'Held', returned: 'Returned', done: 'Completed', away: 'Away', cancelled: 'Cancelled', reject: 'Reject' };
       return labels[key] || value;
     }
     let selectAll;
