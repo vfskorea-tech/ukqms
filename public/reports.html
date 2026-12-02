@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0033A0">
   <title>UKQMS Reports</title>
   <style>
-    :root{--primary:#0033A0;--primary-50:#E8EEF9;--success-strong:#00873A;--danger:#D32F2F;--danger-50:#FDECEC;--bg:#F5F7FA;--surface:#fff;--text:#1A1A1A;--muted:#566174;--border:#E1E6EE;--neutral-100:#EEF1F6;--sh:0 4px 16px rgba(15,30,76,.08);--font:-apple-system,BlinkMacSystemFont,"Inter","Pretendard","Noto Sans KR","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+    :root{--primary:#0033A0;--primary-50:#E8EEF9;--success-strong:#00873A;--success:#00C853;--warning-strong:#8A5A00;--warning:#FFB300;--danger:#D32F2F;--danger-50:#FDECEC;--bg:#F5F7FA;--surface:#fff;--text:#1A1A1A;--muted:#566174;--border:#E1E6EE;--neutral-100:#EEF1F6;--sh:0 4px 16px rgba(15,30,76,.08);--font:-apple-system,BlinkMacSystemFont,"Inter","Pretendard","Noto Sans KR","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
     *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
     [hidden]{display:none!important}
     body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--text);font-family:var(--font);font-size:16px;line-height:1.4;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
@@ -15,32 +15,33 @@
     .hdr{position:sticky;top:0;z-index:30;background:var(--surface);border-bottom:1px solid var(--border);padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center;justify-content:space-between;gap:10px}
     .hdr-l,.hdr-r,.brand,.head-actions{display:flex;align-items:center;gap:10px;min-width:0}
     .brand{font-size:20px;font-weight:800;color:var(--primary);white-space:nowrap}
-    .logo{width:44px;height:44px;border-radius:12px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px}
-    .iconbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:14px;font-weight:700;text-decoration:none;cursor:pointer}
-    main{max-width:1440px;margin:0 auto;padding:16px;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
-    .card{background:var(--surface);border:1px solid var(--border);border-radius:20px;box-shadow:var(--sh);overflow:hidden;margin-bottom:16px}
-    .q-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 16px}
-    .q-h h1,.q-h h2{margin:0;font-size:20px;font-weight:800}
-    .filters{display:grid;grid-template-columns:minmax(150px,1fr) minmax(150px,1fr) minmax(420px,2fr);gap:16px;padding:0 16px 18px;align-items:end}
+    .logo{width:44px;height:44px;border-radius:12px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800}
+    .iconbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:14px;font-weight:700;text-decoration:none;cursor:pointer;transition:filter .15s,transform .15s}
+    .iconbtn:hover{filter:brightness(.95)}
+    main{max-width:1440px;margin:0 auto;padding:24px 16px;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:var(--sh);overflow:hidden;margin-bottom:20px}
+    .q-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 24px}
+    .q-h h1,.q-h h2{margin:0;font-size:24px;font-weight:800;letter-spacing:-.02em}
+    .filters{display:grid;grid-template-columns:minmax(150px,1fr) minmax(150px,1fr) minmax(420px,2fr);gap:16px;padding:0 24px 20px;align-items:end}
     label{display:grid;gap:6px;font-weight:700;font-size:14px}
-    input{min-width:0;height:48px;padding:0 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);outline:none}input:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-50)}
-    button{min-height:48px;padding:0 16px;border:0;border-radius:12px;background:var(--primary);color:#fff;font-weight:700;cursor:pointer;white-space:nowrap;transition:filter .15s,transform .15s}button:hover:not(:disabled){filter:brightness(.92)}button:active:not(:disabled){transform:translateY(1px)}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid rgba(0,51,160,.25);outline-offset:2px}
+    input{min-width:0;height:48px;padding:0 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);outline:none;transition:box-shadow .15s,border-color .15s}input:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-50)}
+    button{min-height:48px;padding:0 16px;border:0;border-radius:12px;background:var(--primary);color:#fff;font-weight:700;cursor:pointer;white-space:nowrap;transition:filter .15s,transform .15s}button:hover:not(:disabled){filter:brightness(.92)}button:active:not(:disabled){transform:translateY(1px);background:var(--primary-700)}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid rgba(0,51,160,.25);outline-offset:2px}
     button:disabled{opacity:.5;cursor:wait}
     .danger{background:var(--danger)}.actions{display:grid;grid-template-columns:repeat(3,minmax(140px,1fr));gap:12px;align-self:end}.actions button{width:100%}
     .table-wrap{overflow:auto}
     table{width:100%;min-width:1120px;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}
-    th,td{padding:10px 12px;border-bottom:1px solid var(--border);text-align:left}
-    th{background:var(--neutral-100);color:var(--muted);font-size:13px;font-weight:800}
+    th,td{padding:14px 16px;border-bottom:1px solid var(--border);text-align:left}
+    th{background:var(--neutral-100);color:var(--muted);font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.02em}
     .th-title{display:flex;align-items:center;gap:6px;min-height:34px}
-    .sort-button,.filter-button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:32px;padding:4px 7px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:13px;font-weight:800;white-space:nowrap;cursor:pointer}
+    .sort-button,.filter-button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:32px;padding:4px 7px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:13px;font-weight:800;white-space:nowrap;cursor:pointer;transition:background .15s,color .15s}
     .sort-button:hover,.filter-button:hover{background:var(--primary-50);color:var(--primary)}
     .filter-button{width:30px;padding:4px;font-size:14px}
     .filter-button.active{background:var(--primary-50);color:var(--primary)}
     .th-title input[type=checkbox],.select-cell input{width:18px;height:18px;margin:0;accent-color:var(--primary)}
-    .select-cell{display:flex;align-items:center;gap:8px}
-    .filter-menu{position:fixed;z-index:80;width:min(300px,calc(100vw - 24px));max-height:min(420px,calc(100vh - 24px));padding:12px;border:1px solid var(--border);border-radius:14px;background:var(--surface);box-shadow:0 12px 32px rgba(15,30,76,.18);display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:10px}
+    .select-cell{display:flex;align-items:center;gap:10px}
+    .filter-menu{position:fixed;z-index:80;width:min(300px,calc(100vw - 24px));max-height:min(420px,calc(100vh - 24px));padding:14px;border:1px solid var(--border);border-radius:16px;background:var(--surface);box-shadow:0 12px 32px rgba(15,30,76,.18);display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:10px}
     .filter-menu-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
-    .filter-menu-head strong{font-size:14px}
+    .filter-menu-head strong{font-size:14px;font-weight:800}
     .filter-menu-head button{min-height:32px;padding:0 9px;background:var(--neutral-100);color:var(--text)}
     .filter-menu input[type=search]{width:100%;height:38px;padding:0 10px;font-size:13px;border-radius:9px}
     .filter-select-all,.filter-option{display:flex;align-items:center;gap:9px;min-height:36px;padding:4px 8px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer}
@@ -52,21 +53,31 @@
     .filter-actions{display:flex;justify-content:space-between;gap:8px}
     .filter-actions button{min-height:38px;padding:0 12px}
     .filter-actions #doneFilter{margin-left:auto}
-    #message,#loginMessage{min-height:22px;margin:0;padding:0 16px 14px;color:var(--muted);font-weight:600}
+    #message,#loginMessage{min-height:22px;margin:0;padding:0 24px 16px;color:var(--muted);font-weight:600}
+    .status-pill{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 10px;border-radius:999px;font-size:13px;font-weight:700}
+    .status-pill .dot{width:8px;height:8px;border-radius:50%;background:currentColor}
+    .status-pill.status-waiting{color:var(--warning-strong);background:var(--warning-50)}
+    .status-pill.status-called{color:var(--primary);background:var(--primary-50)}
+    .status-pill.status-done{color:var(--success-strong);background:var(--success-50)}
+    .status-pill.status-away{color:var(--muted);background:var(--neutral-100)}
+    .status-pill.status-cancelled{color:var(--danger);background:var(--danger-50)}
     .login{position:fixed;inset:0;z-index:70;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
-    .lcard{width:100%;max-width:380px;background:var(--surface);border:1px solid var(--border);border-radius:24px;padding:28px 24px;box-shadow:var(--sh)}
-    .lcard h1{margin:0 0 20px;text-align:center;font-size:22px;font-weight:800;color:var(--primary)}
+    .lcard{width:100%;max-width:400px;background:var(--surface);border:1px solid var(--border);border-radius:24px;padding:32px 24px;box-shadow:var(--sh)}
+    .lcard .logo{margin:0 auto 16px;width:52px;height:52px;font-size:15px}
+    .lcard h1{margin:0 0 24px;text-align:center;font-size:22px;font-weight:800;color:var(--primary)}
     .lcard label{margin-bottom:14px}
     .lcard input{width:100%;height:52px;padding:0 14px;font-size:17px}
     .lcard button{width:100%;height:52px;font-size:17px}
-    @media(min-width:1024px){.hdr{padding-left:32px;padding-right:32px}.brand .name{display:inline}main{padding:24px 32px}.q-h{padding:20px 24px}.filters{padding:0 24px 20px}}
-    @media(max-width:700px){.filters{grid-template-columns:1fr 1fr;gap:12px}.filters .actions{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr))}.hdr{padding-left:12px;padding-right:12px}.brand .name{display:none}.table-wrap{margin:0}}
+    @media(min-width:1024px){.hdr{padding-left:32px;padding-right:32px}.brand .name{display:inline}main{padding:28px 32px}.q-h{padding:22px 28px}.filters{padding:0 28px 22px}}
+    @media(max-width:700px){.filters{grid-template-columns:1fr 1fr;gap:12px;padding:0 16px 16px}.filters .actions{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr))}.hdr{padding-left:12px;padding-right:12px}.brand .name{display:none}.table-wrap{margin:0}.q-h{padding:16px}}
     @media(max-width:420px){.filters{grid-template-columns:1fr}.filters .actions{grid-column:auto;grid-template-columns:1fr}.iconbtn{padding:0 10px}}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
   </style>
 </head>
 <body data-base="__BASE__" data-today="__TODAY__">
   <section id="loginPanel" class="login">
     <div class="lcard">
+      <span class="logo">QMS</span>
       <h1>UKQMS Reports</h1>
       <form id="loginForm">
         <label>Report administrator password
@@ -141,6 +152,16 @@
       ['completedAt', 'completedAt'], ['status', 'status'],
     ];
     const columnLabels = { date: 'Date', ticket: 'Token', counterNo: 'Counter', issuedAt: 'Issued', waitingTime: 'Waiting time', calledAt: 'Called', serviceTime: 'Served', completedAt: 'Completed', status: 'Status' };
+    const statusMap = { waiting: 'waiting', called: 'called', completed: 'done', served: 'done', cancelled: 'cancelled', away: 'away', no_show: 'cancelled', no-show: 'cancelled' };
+    function statusClass(value) {
+      const key = (value || '').toLowerCase();
+      return statusMap[key] || 'waiting';
+    }
+    function statusLabel(value) {
+      const key = (value || '').toLowerCase();
+      const labels = { waiting: 'Waiting', called: 'Called', completed: 'Completed', served: 'Served', cancelled: 'Cancelled', away: 'Away', no_show: 'No Show', 'no-show': 'No Show' };
+      return labels[key] || value;
+    }
     let selectAll;
     const REPORT_TOKEN_KEY = 'ukqmsReportToken';
     let reportToken = sessionStorage.getItem(REPORT_TOKEN_KEY) || '';
@@ -325,6 +346,10 @@
             wrapper.appendChild(checkbox);
             wrapper.appendChild(document.createTextNode(ticket.date));
             cell.appendChild(wrapper);
+          } else if (key === 'status') {
+            const value = ticket[key] == null ? '' : String(ticket[key]);
+            const cls = statusClass(value);
+            cell.innerHTML = '<span class="status-pill status-' + cls + '"><span class="dot"></span>' + statusLabel(value) + '</span>';
           } else {
             cell.textContent = ticket[key] == null ? '' : String(ticket[key]);
           }
