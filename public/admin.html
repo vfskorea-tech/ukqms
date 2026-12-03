@@ -44,6 +44,14 @@ main{max-width:1440px;margin:0 auto;padding:16px;padding-bottom:calc(112px + env
 .q-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 16px}
 .q-h h2{margin:0;font-size:20px;font-weight:700;display:flex;align-items:center;gap:12px}
 .count{min-width:28px;height:24px;padding:0 10px;border-radius:99px;background:var(--primary);color:#fff;font-size:14px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+.counter-overview{margin-bottom:16px}
+.counter-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0 16px 16px}
+.counter-card{min-width:0;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--bg)}
+.counter-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:700;color:var(--muted)}
+.counter-status{display:flex;align-items:center;gap:7px;margin-top:8px;font-size:14px;font-weight:700;color:var(--muted)}
+.counter-dot{width:9px;height:9px;flex:none;border-radius:50%;background:currentColor}
+.counter-card.serving .counter-status{color:var(--success-strong)}
+.counter-visitor{margin-top:5px;font-size:20px;font-weight:800;color:var(--primary);font-variant-numeric:tabular-nums}
 .th{display:none}
 .busy{padding:12px 16px;background:var(--warning-50);color:var(--warning-strong);border-top:1px solid var(--border);font-size:15px;font-weight:700;line-height:22px}
 .ab.dim{cursor:not-allowed}
@@ -120,6 +128,8 @@ kbd{display:none;font:700 14px var(--font);padding:2px 7px;border-radius:6px;bac
   .brand .t{display:inline}
   .iconbtn .lbl{display:inline}
   main{padding:24px 32px 32px}
+  .counter-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:0 24px 20px}
+  .counter-card{padding:16px}
   .q-h{padding:20px 24px}
   .next-top{display:inline-flex}
   .bar{display:none}
@@ -181,6 +191,10 @@ kbd{display:none;font:700 14px var(--font);padding:2px 7px;border-radius:6px;bac
 </header>
 
 <main class="hidden" id="mainContent">
+  <section class="card counter-overview">
+    <div class="q-h"><h2 data-i18n="counter_overview"></h2></div>
+    <div class="counter-grid" id="counterOverview"></div>
+  </section>
   <section class="card">
     <div class="q-h">
       <h2><span data-i18n="section_waiting"></span><span class="count" id="cntAll">0</span></h2>
@@ -240,7 +254,7 @@ kbd{display:none;font:700 14px var(--font);padding:2px 7px;border-radius:6px;bac
   });
 
   var socket = io({ path: BASE + '/socket.io' });
-  var visitors = [], myCounter = 1, offset = 0, loggedIn = false;
+  var visitors = [], counters = {}, myCounter = 1, offset = 0, loggedIn = false;
   var adminToken = null;
   try { adminToken = localStorage.getItem('ukqms_admin_token'); } catch (e) {}
   var hadWaiting = false, audioCtx = null, blinkIv = null, origTitle = document.title, undoTimer = null, toastTimer = null;
@@ -406,6 +420,7 @@ kbd{display:none;font:700 14px var(--font);padding:2px 7px;border-radius:6px;bac
   }
 
   function render() {
+    renderCounterOverview();
     var rank = { CALLED: 0, RETURNED: 1, WAITING: 2, HELD: 3, AWAY: 4 };
     var list = visitors.filter(function (v) { return rank[v.status] != null && (v.status !== 'CALLED' || v.assignedCounter === myCounter); })
       .sort(function (a, b) { return rank[a.status] - rank[b.status] || (a.joinedAt - b.joinedAt); });
@@ -483,10 +498,26 @@ kbd{display:none;font:700 14px var(--font);padding:2px 7px;border-radius:6px;bac
   $('undoBtn').addEventListener('click', function () { socket.emit('admin-undo-close', {}); hideUndo(); });
 
   var COUNTER_NAMES = { 1: 'ID DESK', 2: 'Lounge', 9: 'Counter 9', 10: 'Counter 10' };
+  var counterNos = [1, 2, 9, 10];
+  function renderCounterOverview() {
+    var grid = $('counterOverview');
+    grid.innerHTML = '';
+    counterNos.forEach(function (n) {
+      var visitorId = counters[String(n)];
+      var current = visitorId && visitors.filter(function (v) { return v.id === visitorId && v.status === 'CALLED'; })[0];
+      var card = h('div', 'counter-card' + (current ? ' serving' : ''));
+      card.appendChild(h('div', 'counter-name', COUNTER_NAMES[n] || t('counter_n', { n: n })));
+      var status = h('div', 'counter-status');
+      status.appendChild(h('span', 'counter-dot'));
+      status.appendChild(h('span', null, current ? t('counter_status_serving') : t('counter_status_idle')));
+      card.appendChild(status);
+      if (current) card.appendChild(h('div', 'counter-visitor', current.label));
+      grid.appendChild(card);
+    });
+  }
   function updateCounterBadge() { $('cbText').textContent = t('counter_name', { n: myCounter, name: COUNTER_NAMES[myCounter] || myCounter }); }
   (function buildCounterGrid() {
     var g = $('cgrid');
-    var counterNos = [1, 2, 9, 10];
     for (var i = 0; i < counterNos.length; i++) {
       (function (n) {
         var b = h('button', 'cbtn', COUNTER_NAMES[n]); b.type = 'button'; b.setAttribute('data-c', n);
@@ -553,6 +584,7 @@ kbd{display:none;font:700 14px var(--font);padding:2px 7px;border-radius:6px;bac
   socket.on('sync-state', function (d) {
     if (d.now) offset = d.now - Date.now();
     visitors = d.visitors || [];
+    counters = d.counters || {};
     render();
   });
   socket.on('admin-counter', function (d) {
