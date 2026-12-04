@@ -292,11 +292,12 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
   if (!token) { try { token = localStorage.getItem(LS_KEY); } catch (e) {} }
   if (token && !/^v_[a-z0-9]{10,40}$/.test(token)) token = null;
 
-  var me = null, ahead = 0, eta = null, progress = null;
+  var me = null, ahead = 0, eta = null, progress = null, currentErrorKey = null;
   var isConfirmed = false, lastSync = Date.now(), createdNow = false;
   var firstState = true, lastCalledAt = null, soonSent = false, lastAlert = 0;
 
   function show(which) {
+    if (which !== 'screenError') currentErrorKey = null;
     ['screenLoading', 'screenError', 'screenMain'].forEach(function (id) {
       var el = $(id);
       if (id === 'screenMain') { el.classList.toggle('hidden', id !== which); }
@@ -304,6 +305,7 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
     });
   }
   function showError(key) {
+    currentErrorKey = key;
     $('errText').textContent = t(key);
     $('retryBtn').classList.toggle('hidden', key === 'qr_expired' || key === 'scan_required');
     show('screenError');
@@ -454,6 +456,14 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
     show('screenMain');
     updateNotifBtn();
   }
+
+  document.addEventListener('qms-language-change', function () {
+    $('aheadU').textContent = t('ahead_unit');
+    $('etaP').textContent = t('eta_prefix');
+    $('etaU').textContent = t('eta_unit');
+    if (currentErrorKey) showError(currentErrorKey);
+    else if (me && !$('screenMain').classList.contains('hidden')) render();
+  });
 
   function renderChecklist() {
     var box = $('checklistBlock'), items = $('checklistItems');

@@ -309,14 +309,27 @@
       if (!selects[i].__bound) {
         selects[i].__bound = true;
         selects[i].addEventListener('change', function () {
-          try { localStorage.setItem('ukqms_lang', this.value); } catch (e) {}
-          location.reload();
+          if (this.id === 'langSelect') setLanguage(this.value);
+          else {
+            try { localStorage.setItem('ukqms_lang', this.value); } catch (e) {}
+            location.reload();
+          }
         });
       }
     }
     document.documentElement.lang = lang;
   }
+  function setLanguage(nextLang) {
+    if (!DICT[nextLang]) return;
+    lang = nextLang;
+    try { localStorage.setItem('ukqms_lang', lang); } catch (e) {}
+    window.QMS_LANG = lang;
+    applyI18n(document);
+    document.title = t('app_title');
+    document.dispatchEvent(new Event('qms-language-change'));
+  }
   window.t = t;
   window.applyI18n = applyI18n;
+  window.setQmsLanguage = setLanguage;
   window.QMS_LANG = lang;
 })();
