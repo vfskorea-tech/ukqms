@@ -305,11 +305,6 @@
     }
     var selects = root.querySelectorAll('select[data-i18n-select]');
     for (i = 0; i < selects.length; i++) {
-      var opts = selects[i].querySelectorAll('option');
-      for (var j = 0; j < opts.length; j++) {
-        var optKey = opts[j].getAttribute('data-i18n-opt');
-        if (optKey) opts[j].textContent = t('lang_' + optKey);
-      }
       selects[i].value = lang;
       if (!selects[i].__bound) {
         selects[i].__bound = true;
