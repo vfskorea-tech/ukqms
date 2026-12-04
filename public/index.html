@@ -154,7 +154,12 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
   <div class="brand"><span class="logo" data-ic="hourglass" data-size="20"></span><span>UK QMS</span></div>
   <div class="bar-right">
     <span class="live" id="liveBadge" role="status" aria-label="Server connection"><i class="dot"></i></span>
-    <button class="lang" type="button" data-lang-toggle aria-label="Language"><span data-ic="globe" data-size="16"></span><span data-lang-label></span></button>
+    <select id="langSelect" class="lang" data-i18n-select aria-label="Language">
+      <option value="en" data-i18n-opt="en">English</option>
+      <option value="ko" data-i18n-opt="ko">한국어</option>
+      <option value="zh" data-i18n-opt="zh">中文</option>
+      <option value="ru" data-i18n-opt="ru">Русский</option>
+    </select>
   </div>
 </header>
 
