@@ -290,7 +290,10 @@ function dateKeyDaysAgo(days) {
 }
 
 function refreshDbSamples(force) {
-  if (dbSamplesLoading) return dbSamplesLoading;
+  if (dbSamplesLoading) {
+    // A report deletion can race with a refresh already in flight: queue one more read after it.
+    return force ? dbSamplesLoading.then(() => refreshDbSamples(true)) : dbSamplesLoading;
+  }
   if (!force && Date.now() - dbSamplesAt < ETA_DB_REFRESH_MIN * 60000) return Promise.resolve(null);
   dbSamplesLoading = (async () => {
     try {
@@ -304,12 +307,10 @@ function refreshDbSamples(force) {
         const perPerson = (called - issued) / 1000 / ((Number.isFinite(ahead) && ahead > 0 ? ahead : 0) + 1);
         next.push([issued, String(row.COUNTRY_CODE || ''), Math.min(3600, Math.max(10, Math.round(perPerson)))]);
       }
-      if (next.length) {
-        dbSamples = next;
-        dbSamplesAt = Date.now();
-        etaCache.clear();
-      }
-      console.log(`[eta] ${next.length} wait samples from last ${ETA_DB_DAYS}d in Oracle`);
+      dbSamples = next;
+      dbSamplesAt = Date.now();
+      etaCache.clear();
+      console.log(`[eta] ${next.length} wait samples from last ${ETA_DB_DAYS}d in Oracle (hidden rows excluded)`);
     } catch (error) {
       console.error('[eta] Oracle average unavailable; using history.json:', error.message);
     } finally {
@@ -562,6 +563,7 @@ router.post('/api/reports/tickets/delete', express.json({ limit: '1mb' }), async
   }
   try {
     const hidden = await ticketReportStore.hideTickets(ids);
+    if (hidden > 0) await refreshDbSamples(true);
     return res.json({ ok: true, hidden });
   } catch (error) {
     console.error('[reports] ticket hide failed:', error.message);
