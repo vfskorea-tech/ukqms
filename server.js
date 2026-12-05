@@ -275,6 +275,50 @@ let history = [];
 let historyTimer = null;
 const etaCache = new Map();
 
+// ETA averages are read from Oracle (UKQMS_TICKET_REPORT) over the last ETA_DB_DAYS days.
+// history.json is only a fallback for when the database is unreachable.
+const ETA_DB_DAYS = Math.min(90, Math.max(1, parseInt(env('ETA_DB_DAYS', '7'), 10) || 7));
+const ETA_DB_REFRESH_MIN = Math.max(1, parseInt(env('ETA_DB_REFRESH_MIN', '5'), 10) || 5);
+let dbSamples = [];
+let dbSamplesAt = 0;
+let dbSamplesLoading = null;
+
+function dateKeyDaysAgo(days) {
+  const d = new Date(Date.now() + TZ_OFFSET_MIN * 60000 - (days - 1) * DAY_MS);
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}`;
+}
+
+function refreshDbSamples(force) {
+  if (dbSamplesLoading) return dbSamplesLoading;
+  if (!force && Date.now() - dbSamplesAt < ETA_DB_REFRESH_MIN * 60000) return Promise.resolve(null);
+  dbSamplesLoading = (async () => {
+    try {
+      const rows = await ticketReportStore.recentWaitSamples(dateKeyDaysAgo(ETA_DB_DAYS));
+      const next = [];
+      for (const row of rows) {
+        const issued = Number(row.ISSUED_AT_MS);
+        const called = Number(row.FIRST_CALLED_AT_MS);
+        const ahead = Number(row.AHEAD_COUNT);
+        if (!Number.isFinite(issued) || !Number.isFinite(called) || called <= issued) continue;
+        const perPerson = (called - issued) / 1000 / ((Number.isFinite(ahead) && ahead > 0 ? ahead : 0) + 1);
+        next.push([issued, String(row.COUNTRY_CODE || ''), Math.min(3600, Math.max(10, Math.round(perPerson)))]);
+      }
+      if (next.length) {
+        dbSamples = next;
+        dbSamplesAt = Date.now();
+        etaCache.clear();
+      }
+      console.log(`[eta] ${next.length} wait samples from last ${ETA_DB_DAYS}d in Oracle`);
+    } catch (error) {
+      console.error('[eta] Oracle average unavailable; using history.json:', error.message);
+    } finally {
+      dbSamplesLoading = null;
+    }
+  })();
+  return dbSamplesLoading;
+}
+
 function loadHistory() {
   let raw;
   try { raw = fs.readFileSync(HISTORY_PATH, 'utf8'); } catch (e) {
@@ -317,14 +361,6 @@ function pruneHistory() {
   history = history.filter((s) => s[0] > cutoff);
   if (history.length !== before) {
     etaCache.clear();
-    for (const s of history) {
-      const country = s[1];
-      const pp = s[2];
-      if (!etaCache.has(country)) etaCache.set(country, { at: 0, pp: 0, count: 0 });
-      const rec = etaCache.get(country);
-      rec.count++;
-      rec.pp = (rec.pp * (rec.count - 1) + pp) / rec.count;
-    }
     scheduleHistorySave();
   }
 }
@@ -349,7 +385,8 @@ function perPersonSec(now, country) {
   const hourOf = (ts) => Math.floor(((ts + off) % DAY_MS) / 3600000);
   const wdayOf = (ts) => (dayOf(ts) + 4) % 7;
   let pp = DEFAULT_PP_SEC;
-  const samples = country ? history.filter((s) => s[1] === country) : history;
+  const source = dbSamples.length ? dbSamples : history;
+  const samples = country ? source.filter((s) => s[1] === country) : source;
   const n = samples.length;
   if (n >= 3) {
     const days = new Set();
@@ -1201,4 +1238,8 @@ io.on('connection', (socket) => {
 
 server.listen(PORT, () => {
   console.log(`[ukqms] listening on :${PORT} (base: ${BASE || '/'}, countries: ${COUNTRIES.join(',')})`);
+  refreshDbSamples(true).catch(() => {});
 });
+
+const etaRefreshTimer = setInterval(() => { refreshDbSamples(false).catch(() => {}); }, 60000);
+etaRefreshTimer.unref();

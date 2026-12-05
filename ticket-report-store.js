@@ -80,6 +80,21 @@ const UPSERT_TICKET_SQL = `
   )
 `;
 
+const RECENT_WAIT_SQL = `
+  SELECT COUNTRY_CODE, ISSUED_AT_MS, FIRST_CALLED_AT_MS, AHEAD_COUNT
+  FROM (
+    SELECT COUNTRY_CODE, ISSUED_AT_MS, FIRST_CALLED_AT_MS,
+           COUNT(FIRST_CALLED_AT_MS) OVER (
+             PARTITION BY TICKET_DATE
+             ORDER BY ISSUED_AT_MS, TICKET_ID
+             ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
+           ) AS AHEAD_COUNT
+    FROM UKQMS_TICKET_REPORT
+    WHERE IS_VISIBLE = 1 AND ENVIRONMENT = :environment AND TICKET_DATE >= :fromDate
+  )
+  WHERE FIRST_CALLED_AT_MS IS NOT NULL AND ISSUED_AT_MS IS NOT NULL AND FIRST_CALLED_AT_MS > ISSUED_AT_MS
+`;
+
 const SELECT_TICKETS_SQL = `
   SELECT TICKET_ID, TICKET_DATE, TICKET_NUMBER, COUNTRY_CODE, ISSUED_AT_MS,
          FIRST_CALLED_AT_MS, COMPLETED_AT_MS, COUNTER_NO, STATUS
@@ -199,6 +214,19 @@ function createTicketReportStore(config) {
     });
   }
 
+  async function recentWaitSamples(fromDate) {
+    await writeQueue;
+    await ensureSchema();
+    return withConnection(async (connection) => {
+      const result = await connection.execute(
+        RECENT_WAIT_SQL,
+        { environment: config.environment, fromDate },
+        { outFormat: oracledb.OUT_FORMAT_OBJECT }
+      );
+      return result.rows || [];
+    });
+  }
+
   async function hideTickets(ids) {
     await writeQueue;
     await ensureSchema();
@@ -220,7 +248,7 @@ function createTicketReportStore(config) {
     poolPromise = null;
   }
 
-  return { checkConnection, saveTicket, listTickets, hideTickets, close };
+  return { checkConnection, saveTicket, listTickets, recentWaitSamples, hideTickets, close };
 }
 
 module.exports = { createTicketReportStore };
