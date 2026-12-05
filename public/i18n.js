@@ -262,11 +262,29 @@
     }
   };
 
+  // A page can limit the allowed languages with <html data-langs="en,ko">.
+  // Restricted pages keep their own language choice so they never inherit the visitor language.
+  var allowed = (function () {
+    var raw = '';
+    try { raw = document.documentElement.getAttribute('data-langs') || ''; } catch (e) {}
+    if (!raw) return null;
+    var list = raw.split(',').map(function (s) { return s.trim(); }).filter(function (s) { return !!DICT[s]; });
+    return list.length ? list : null;
+  })();
+  var LANG_KEY = allowed ? 'ukqms_lang_' + allowed.join('-') : 'ukqms_lang';
+
+  function isAllowed(value) {
+    return !!value && !!DICT[value] && (!allowed || allowed.indexOf(value) !== -1);
+  }
+  function persistLang(value) {
+    try { localStorage.setItem(LANG_KEY, value); } catch (e) {}
+  }
   function detect() {
-    try { var s = localStorage.getItem('ukqms_lang'); if (s && DICT[s]) return s; } catch (e) {}
+    try { var own = localStorage.getItem(LANG_KEY); if (isAllowed(own)) return own; } catch (e) {}
+    try { var shared = localStorage.getItem('ukqms_lang'); if (isAllowed(shared)) return shared; } catch (e) {}
     try {
       var q = new URLSearchParams(location.search).get('lang');
-      if (q && DICT[q]) { try { localStorage.setItem('ukqms_lang', q); } catch (e) {} return q; }
+      if (isAllowed(q)) { persistLang(q); return q; }
     } catch (e) {}
     return 'en';
   }
@@ -298,7 +316,7 @@
       if (!toggles[i].__bound) {
         toggles[i].__bound = true;
         toggles[i].addEventListener('click', function () {
-          try { localStorage.setItem('ukqms_lang', lang === 'en' ? 'ko' : 'en'); } catch (e) {}
+          persistLang(lang === 'en' ? 'ko' : 'en');
           location.reload();
         });
       }
@@ -310,8 +328,8 @@
         selects[i].__bound = true;
         selects[i].addEventListener('change', function () {
           if (this.id === 'langSelect') setLanguage(this.value);
-          else {
-            try { localStorage.setItem('ukqms_lang', this.value); } catch (e) {}
+          else if (isAllowed(this.value)) {
+            persistLang(this.value);
             location.reload();
           }
         });
@@ -320,9 +338,9 @@
     document.documentElement.lang = lang;
   }
   function setLanguage(nextLang) {
-    if (!DICT[nextLang]) return;
+    if (!isAllowed(nextLang)) return;
     lang = nextLang;
-    try { localStorage.setItem('ukqms_lang', lang); } catch (e) {}
+    persistLang(lang);
     window.QMS_LANG = lang;
     applyI18n(document);
     document.title = t('app_title');
