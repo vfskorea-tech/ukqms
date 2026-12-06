@@ -561,7 +561,14 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
   });
   socket.on('visitor-error', function (d) {
     var key = d && d.key ? d.key : 'invalid_request';
-    if (key === 'pick_country') { showError(key); return; }
+    if (key === 'pick_country') {
+      // Single-country deployment: never ask the visitor to pick, just start a fresh ticket.
+      forgetSession();
+      var payload = { country: COUNTRIES[0] || 'GBR' };
+      if (entry) payload.entry = entry;
+      socket.emit('visitor-join', payload);
+      return;
+    }
     if (key === 'session_expired') forgetSession();
     showError(key);
   });

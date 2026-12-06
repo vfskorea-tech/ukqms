@@ -856,13 +856,16 @@ io.on('connection', (socket) => {
     let v = sessionToken ? byToken.get(sessionToken) || null : null;
     let created = false;
     if (!v) {
-      if (country == null) return vErr('pick_country');
+      // A stale token (e.g. from yesterday's queue) arrives without a country. With a single
+      // configured country there is nothing to pick, so fall back to it instead of erroring.
+      const joinCountry = country == null && COUNTRIES.length === 1 ? COUNTRIES[0] : country;
+      if (joinCountry == null) return vErr('pick_country');
       if (REQUIRE_ENTRY) {
         const entryOk = typeof entry === 'string' && ENTRY_RE.test(entry) && safeEqual(entry, state.entryToken);
         if (!entryOk) return vErr(entry ? 'qr_expired' : 'scan_required');
       }
       if (!joinLimiter.hit(socket.data.ip)) return vErr('rate_limited');
-      v = createVisitor(country);
+      v = createVisitor(joinCountry);
       created = true;
     }
     if (socket.data.token && socket.data.token !== v.sessionToken) socket.leave('v:' + socket.data.token);
