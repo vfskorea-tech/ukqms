@@ -40,7 +40,7 @@
       notif_denied_text: 'Allow notifications in your browser or site settings, then reload this page.',
       notif_unsupported_title: 'Not supported',
       notif_unsupported_text: 'This browser does not support notifications. On iPhone, add this page to your Home Screen first.',
-      notif_called_title: "It's your turn!", notif_called_body: 'Please go to Counter {c} now.',
+      notif_called_title: "It's your turn!", notif_called_body: 'Please go to {c} now.',
       notif_soon_title: 'Almost your turn', notif_soon_body: 'You are next. Please stay nearby.',
       session_expired: 'Your number is no longer valid. Please take a new number.',
       qr_expired: "This QR code has expired. Please scan today's QR code again.",
@@ -50,6 +50,7 @@
       login_title: 'Counter login', counter_label: 'Counter', password_label: 'Password', btn_login: 'Log in',
       logout: 'Log out', login_failed: 'Wrong password.', admin_session_expired: 'Your login has expired. Please log in again.',
       counter_n: 'Counter {n}', counter_switch_label: 'Change counter', counter_overview: 'Counter overview',
+      counter_name_1: 'ID DESK', counter_name_2: 'LOUNGE',
       counter_status_serving: 'Serving', counter_status_idle: 'No customer being served',
       th_received: 'Received', th_waited: 'Waited / Serving', served_label: 'Serving', th_status: 'Status', btn_next: 'Call next', btn_call: 'Call', btn_call_again: 'Call again', btn_hold: 'Hold', btn_done: 'Finish', btn_cancel: 'Cancel',
       btn_return: 'Return to queue', btn_reject: 'Reject', reject_confirm: 'Reject {n}? This cannot be undone.', btn_force_close: 'Force close', force_close_confirm_off: 'This customer is disconnected. Remove them from the queue?', force_close_confirm: 'Force close the current customer?',
@@ -113,7 +114,7 @@
       notif_denied_text: '브라우저 또는 사이트 설정에서 알림을 허용한 뒤 페이지를 새로고침해 주세요.',
       notif_unsupported_title: '지원하지 않는 환경입니다',
       notif_unsupported_text: '이 브라우저는 알림을 지원하지 않습니다. iPhone의 경우 이 페이지를 홈 화면에 추가한 뒤 이용해 주세요.',
-      notif_called_title: '호출되었습니다!', notif_called_body: '{c}번 카운터로 지금 와 주세요.',
+      notif_called_title: '호출되었습니다!', notif_called_body: '{c}로 지금 와 주세요.',
       notif_soon_title: '곧 순서입니다', notif_soon_body: '다음 순서입니다. 주변에서 대기해 주세요.',
       session_expired: '대기 번호가 만료되었습니다. 새 번호를 발급받으세요.',
       qr_expired: 'QR 코드가 만료되었습니다. 오늘의 QR 코드를 다시 스캔해 주세요.',
@@ -123,6 +124,7 @@
       login_title: '카운터 로그인', counter_label: '카운터', password_label: '비밀번호', btn_login: '로그인',
       logout: '로그아웃', login_failed: '비밀번호가 틀렸습니다.', admin_session_expired: '로그인이 만료되었습니다. 다시 로그인하세요.',
       counter_n: '{n}번 카운터', counter_switch_label: '카운터 변경', counter_overview: '카운터 현황',
+      counter_name_1: 'ID DESK', counter_name_2: '라운지',
       counter_status_serving: '응대 중', counter_status_idle: '응대 중인 고객 없음',
       th_received: '접수 시각', th_waited: '대기 / 응대 시간', served_label: '응대', th_status: '상태', btn_next: '다음 호출', btn_call: '호출', btn_call_again: '다시 호출', btn_hold: '보류', btn_done: '완료', btn_cancel: '취소',
       btn_return: '대기열로 복귀', btn_reject: '거절', reject_confirm: '{n} 번호를 거절하시겠습니까? 이 작업은 되돌릴 수 없습니다.', btn_force_close: '강제 종료', force_close_confirm_off: '연결이 끊긴 고객입니다. 대기열에서 제거하시겠습니까?', force_close_confirm: '현재 고객을 강제 종료하시겠습니까?',
@@ -172,6 +174,7 @@
       btn_new_number: '领取新号码',
       ios_note: 'iPhone可能不会响铃或振动，请保持此页面开启并不时查看。',
       btn_notify: '设置通知', notify_sub: '轮到您时弹出提醒',
+      counter_switch_label: '更换柜台', counter_overview: '柜台概览',
       notify_on: '通知已开启', notify_on_sub: '点击发送测试通知',
       btn_step_away: '暂时离开', btn_cancel_ticket: '取消号码',
       cancel_title: '要取消号码吗？', cancel_text: '取消后您将失去排队位置。',
@@ -186,7 +189,8 @@
       notif_denied_text: '请在浏览器或网站设置中允许通知，然后重新加载此页面。',
       notif_unsupported_title: '不受支持',
       notif_unsupported_text: '此浏览器不支持通知。iPhone请先将此页面添加到主屏幕。',
-      notif_called_title: '轮到您了！', notif_called_body: '请立即前往{c}号柜台。',
+      notif_called_title: '轮到您了！', notif_called_body: '请立即前往{c}。',
+      counter_n: '柜台 {n}', counter_name_1: 'ID DESK', counter_name_2: '休息室',
       notif_soon_title: '即将轮到您', notif_soon_body: '您是下一位，请留在附近。',
       session_expired: '您的号码已失效，请重新领取。',
       qr_expired: '此二维码已过期，请重新扫描今日二维码。',
@@ -228,6 +232,7 @@
       btn_new_number: 'Взять новый номер',
       ios_note: 'На iPhone уведомление может не звучать или вибрировать. Оставьте эту страницу открытой и проверяйте ее время от времени.',
       btn_notify: 'Настроить уведомления', notify_sub: 'Всплывающее уведомление при вызове',
+      counter_switch_label: 'Сменить окно', counter_overview: 'Обзор окон',
       notify_on: 'Уведомления включены', notify_on_sub: 'Нажмите, чтобы отправить тестовое уведомление',
       btn_step_away: 'Отошёл', btn_cancel_ticket: 'Отменить номер',
       cancel_title: 'Отменить номер?', cancel_text: 'Вы потеряете свое место в очереди.',
@@ -242,7 +247,8 @@
       notif_denied_text: 'Разрешите уведомления в настройках браузера или сайта и обновите страницу.',
       notif_unsupported_title: 'Не поддерживается',
       notif_unsupported_text: 'Этот браузер не поддерживает уведомления. На iPhone сначала добавьте эту страницу на главный экран.',
-      notif_called_title: 'Ваша очередь!', notif_called_body: 'Пожалуйста, подойдите к окну №{c}.',
+      notif_called_title: 'Ваша очередь!', notif_called_body: 'Пожалуйста, подойдите к стойке {c}.',
+      counter_n: '№{n}', counter_name_1: 'ID DESK', counter_name_2: 'Лаунж',
       notif_soon_title: 'Скоро ваша очередь', notif_soon_body: 'Вы следующий. Пожалуйста, оставайтесь рядом.',
       session_expired: 'Ваш номер больше недействителен. Возьмите новый номер.',
       qr_expired: 'QR-код истек. Отсканируйте сегодняшний QR-код снова.',
@@ -346,7 +352,14 @@
     document.title = t('app_title');
     document.dispatchEvent(new Event('qms-language-change'));
   }
+  function counterLabel(n) {
+    if (n == null || n === '') return '';
+    var named = t('counter_name_' + n);
+    if (named !== 'counter_name_' + n) return named;
+    return t('counter_n', { n: n });
+  }
   window.t = t;
+  window.counterLabel = counterLabel;
   window.applyI18n = applyI18n;
   window.setQmsLanguage = setLanguage;
   window.QMS_LANG = lang;
