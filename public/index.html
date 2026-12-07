@@ -149,7 +149,7 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
 @media (min-width:600px){body{padding-top:16px}}
 </style>
 </head>
-<body data-base="__BASE__" data-countries="__COUNTRIES__" data-support-phone="__SUPPORT_PHONE__" data-support-hours="__SUPPORT_HOURS__">
+<body data-base="__BASE__" data-api-base="__API_BASE__" data-countries="__COUNTRIES__" data-support-phone="__SUPPORT_PHONE__" data-support-hours="__SUPPORT_HOURS__">
 
 <header class="appbar">
   <div class="brand"><span class="logo" data-ic="hourglass" data-size="20"></span><span>UK QMS</span></div>
@@ -243,7 +243,7 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
   </div>
 </div>
 
-<script src="__BASE__/socket.io/socket.io.js"></script>
+<script src="__API_BASE__/socket.io/socket.io.js"></script>
 <script src="__BASE__/i18n.js"></script>
 <script>
 (function () {
@@ -251,6 +251,12 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
   var $ = function (id) { return document.getElementById(id); };
   var DS = document.body.dataset;
   var BASE = DS.base || '';
+  // The page may be hosted apart from the queue server (e.g. GitHub Pages), so resolve the
+  // origin/socket path from data-api-base instead of assuming the page origin.
+  var API_BASE = (DS.apiBase && DS.apiBase.indexOf('__') !== 0 ? DS.apiBase : BASE) || '';
+  var API_MATCH = /^(https?:\/\/[^/]+)(\/.*)?$/.exec(API_BASE);
+  var API_ORIGIN = API_MATCH ? API_MATCH[1] : '';
+  var API_PATH = (API_MATCH ? (API_MATCH[2] || '') : API_BASE).replace(/\/+$/, '');
   var COUNTRIES = (DS.countries || 'KOR').split(',').filter(Boolean);
   var SUP_PHONE = DS.supportPhone || '', SUP_HOURS = DS.supportHours || '';
   var LS_KEY = 'ukqms_session', LS_ENTRY = 'ukqms_entry', LS_ASKED = 'ukqms_notif_asked';
@@ -289,7 +295,9 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
   var entry = qs.get('entry');
   if (entry && ENTRY_RE.test(entry)) { try { localStorage.setItem(LS_ENTRY, entry); } catch (e) {} }
   else { entry = null; try { entry = localStorage.getItem(LS_ENTRY); } catch (e) {} if (entry && !ENTRY_RE.test(entry)) entry = null; }
-  var token = pathMatch ? pathMatch[1] : null;
+  var qsToken = qs.get('t');
+  if (qsToken && !/^v_[a-z0-9]{10,40}$/.test(qsToken)) qsToken = null;
+  var token = pathMatch ? pathMatch[1] : qsToken;
   if (!token) { try { token = localStorage.getItem(LS_KEY); } catch (e) {} }
   if (token && !/^v_[a-z0-9]{10,40}$/.test(token)) token = null;
 
@@ -534,7 +542,9 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
     $('supHours').textContent = SUP_HOURS && SUP_HOURS.indexOf('__') !== 0 ? SUP_HOURS : '';
   }
 
-  var socket = io({ path: BASE + '/socket.io' });
+  var socket = API_ORIGIN && API_ORIGIN !== location.origin
+    ? io(API_ORIGIN, { path: API_PATH + '/socket.io' })
+    : io({ path: API_PATH + '/socket.io' });
 
   function setLive(on) {
     $('liveBadge').classList.toggle('off', !on);

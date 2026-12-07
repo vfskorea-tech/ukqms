@@ -41,6 +41,11 @@ const DEFAULT_PP_SEC = parseInt(env('DEFAULT_SEC_PER_PERSON', '240'), 10) || 240
 const SUPPORT_PHONE = env('SUPPORT_PHONE', '');
 const SUPPORT_HOURS = env('SUPPORT_HOURS', '');
 const BASE = normalizeBase(env('BASE_PATH', '/ukqms'));
+// Origin the browser bundle talks to. Empty means "same origin as the page"; set it when the
+// frontend is hosted elsewhere (e.g. GitHub Pages) and must reach this server cross-origin.
+const API_PUBLIC_BASE = env('PUBLIC_API_BASE', '') || BASE;
+const CORS_ORIGINS = env('CORS_ORIGINS', 'https://vfskorea-tech.github.io,https://www.qrqms.co.uk,https://qrqms.co.uk,https://abccqms.duckdns.com')
+  .split(',').map((s) => s.trim()).filter(Boolean);
 const REPORT_ENVIRONMENT = BASE === '/uat' ? 'UAT' : 'PROD';
 const ticketReportStore = createTicketReportStore({
   user: env('DB_USER', 'APPUSER'),
@@ -427,6 +432,7 @@ function sendPage(name) {
       if (err) return res.status(500).type('text/plain').send('Page unavailable');
       res.setHeader('Cache-Control', 'no-store');
       res.type('html').send(html
+        .split('__API_BASE__').join(API_PUBLIC_BASE)
         .split('__BASE__').join(BASE)
         .split('__TODAY__').join(todayKey().replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3'))
         .split('__COUNTRIES__').join(COUNTRIES.join(','))
@@ -616,7 +622,10 @@ if (BASE) {
 app.use(BASE || '/', router);
 
 const server = http.createServer(app);
-const io = new Server(server, { path: BASE + '/socket.io', maxHttpBufferSize: 10 * 1024 });
+const io = new Server(server, {
+  path: BASE + '/socket.io', maxHttpBufferSize: 10 * 1024,
+  cors: { origin: CORS_ORIGINS, methods: ['GET', 'POST'] },
+});
 
 function clientIp(socket) {
   if (TRUST_PROXY) {
