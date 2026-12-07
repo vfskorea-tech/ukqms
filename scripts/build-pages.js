@@ -33,6 +33,9 @@ fs.writeFileSync(path.join(OUT, 'public', 'index.html'), render(fs.readFileSync(
 for (const file of ['i18n.js', 'sw.js']) {
   fs.copyFileSync(path.join(PUB, file), path.join(OUT, 'public', file));
 }
+// Directory form so the server route /admin keeps working on static hosting.
+fs.mkdirSync(path.join(OUT, 'public', 'admin'), { recursive: true });
+fs.writeFileSync(path.join(OUT, 'public', 'admin', 'index.html'), render(fs.readFileSync(path.join(PUB, 'admin.html'), 'utf8')));
 
 // Landing redirect so the bare project URL opens the app.
 fs.writeFileSync(path.join(OUT, 'index.html'), [
@@ -55,8 +58,10 @@ fs.writeFileSync(path.join(OUT, '404.html'), [
   '',
 ].join('\n'));
 
-const page = fs.readFileSync(path.join(OUT, 'public', 'index.html'), 'utf8');
-for (const marker of ['__BASE__', '__API_BASE__', '__COUNTRIES__', '__SUPPORT_PHONE__', '__SUPPORT_HOURS__']) {
-  if (page.includes(marker)) throw new Error('unreplaced placeholder: ' + marker);
+for (const page of ['index.html', 'admin/index.html']) {
+  const html = fs.readFileSync(path.join(OUT, 'public', page), 'utf8');
+  for (const marker of ['__BASE__', '__API_BASE__', '__COUNTRIES__', '__SUPPORT_PHONE__', '__SUPPORT_HOURS__']) {
+    if (html.includes(marker)) throw new Error('unreplaced placeholder in ' + page + ': ' + marker);
+  }
 }
 console.log('built ' + path.relative(ROOT, OUT) + ' (page ' + PAGE_BASE + ', api ' + API_BASE + ')');

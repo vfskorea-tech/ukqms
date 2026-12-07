@@ -153,7 +153,7 @@ kbd{display:none;font:700 14px var(--font);padding:2px 7px;border-radius:6px;bac
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
-<body data-base="__BASE__">
+<body data-base="__BASE__" data-api-base="__API_BASE__">
 
 <div id="toast" class="toast"></div>
 <div id="undo" class="undo"><span id="undoMsg"></span><button id="undoBtn" type="button"></button></div>
@@ -182,7 +182,7 @@ kbd{display:none;font:700 14px var(--font);padding:2px 7px;border-radius:6px;bac
     <button class="cbadge" id="counterBadge" type="button"><span id="cbIc"></span><span id="cbText"></span><span id="cbChev"></span></button>
   </div>
   <div class="hdr-r">
-    <a class="iconbtn" href="__BASE__/reports" aria-label="Reports">Reports</a>
+    <a class="iconbtn" href="__API_BASE__/reports" aria-label="Reports">Reports</a>
     <span class="pill" id="connPill" role="status" aria-label="Server connection"><i></i></span>
     <button class="iconbtn" id="notifBtn" type="button" aria-label="Notifications"><span id="nbIc"></span></button>
     <button class="iconbtn" type="button" data-lang-toggle aria-label="Language"><span data-lang-label></span></button>
@@ -216,7 +216,7 @@ kbd{display:none;font:700 14px var(--font);padding:2px 7px;border-radius:6px;bac
   </div>
 </div>
 
-<script src="__BASE__/socket.io/socket.io.js"></script>
+<script src="__API_BASE__/socket.io/socket.io.js"></script>
 <script src="__BASE__/i18n.js"></script>
 <script>
 (function () {
@@ -253,7 +253,14 @@ kbd{display:none;font:700 14px var(--font);padding:2px 7px;border-radius:6px;bac
     sel.addEventListener('change', function () { try { localStorage.setItem('qms_lang', this.value); } catch (e) {} location.reload(); });
   });
 
-  var socket = io({ path: BASE + '/socket.io' });
+  // API may live on another origin when this page is hosted statically (e.g. GitHub Pages).
+  var API_BASE = (document.body.dataset.apiBase && document.body.dataset.apiBase.indexOf('__') !== 0 ? document.body.dataset.apiBase : BASE) || '';
+  var API_MATCH = /^(https?:\/\/[^/]+)(\/.*)?$/.exec(API_BASE);
+  var API_ORIGIN = API_MATCH ? API_MATCH[1] : '';
+  var API_PATH = (API_MATCH ? (API_MATCH[2] || '') : API_BASE).replace(/\/+$/, '');
+  var socket = API_ORIGIN && API_ORIGIN !== location.origin
+    ? io(API_ORIGIN, { path: API_PATH + '/socket.io' })
+    : io({ path: API_PATH + '/socket.io' });
   var visitors = [], counters = {}, myCounter = 1, offset = 0, loggedIn = false;
   var adminToken = null;
   try { adminToken = localStorage.getItem('ukqms_admin_token'); } catch (e) {}
@@ -282,7 +289,8 @@ kbd{display:none;font:700 14px var(--font);padding:2px 7px;border-radius:6px;bac
   }
   function showNotif(title, body, tag) {
     if (notifPerm() !== 'granted') return;
-    var opts = { body: body, tag: tag || 'ukqms-admin', renotify: true, requireInteraction: true, data: { url: location.origin + BASE + '/admin' } };
+    var adminUrl = API_ORIGIN ? API_ORIGIN + API_PATH + '/admin' : location.origin + BASE + '/admin';
+    var opts = { body: body, tag: tag || 'ukqms-admin', renotify: true, requireInteraction: true, data: { url: adminUrl } };
     try { if (swReg && swReg.showNotification) { swReg.showNotification(title, opts); return; } } catch (e) {}
     try { new Notification(title, opts); } catch (e) {}
   }
