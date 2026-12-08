@@ -40,6 +40,19 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
 .conn{max-width:448px;margin:4px auto 0;padding:10px;border-radius:12px;background:var(--danger);color:#fff;font-size:14px;font-weight:700;text-align:center}
 .loading{text-align:center;color:var(--muted);padding:64px 0;font-size:18px;font-weight:600}
 
+.lang-screen{display:flex;flex-direction:column;gap:22px;padding-top:12px}
+.lang-head{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.lang-globe{width:56px;height:56px;border-radius:18px;background:var(--primary-50);color:var(--primary);display:flex;align-items:center;justify-content:center}
+.lang-head h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.3px}
+.lang-head p{margin:0;font-size:15px;line-height:1.45;color:var(--muted)}
+.lang-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.lang-card{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-height:96px;padding:16px;border:1.5px solid var(--border);border-radius:18px;background:var(--surface);box-shadow:var(--sh);font-family:inherit;text-align:left;cursor:pointer;transition:transform .1s,border-color .15s}
+.lang-card:active{transform:scale(.98)}
+.lang-card:hover,.lang-card:focus-visible{border-color:var(--primary)}
+.lang-name{font-size:20px;font-weight:800;color:var(--text)}
+.lang-sub{font-size:13px;font-weight:600;color:var(--muted)}
+@media (max-width:360px){.lang-card{min-height:88px;padding:14px}.lang-name{font-size:18px}}
+
 .card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:20px;box-shadow:var(--sh)}
 .err{text-align:center;background:var(--danger-50);border-color:var(--danger);color:var(--danger);font-size:18px;font-weight:700;padding:32px 20px}
 
@@ -167,6 +180,20 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
 <div id="conn" class="conn hidden" data-i18n="reconnecting"></div>
 
 <main>
+  <section id="screenLang" class="lang-screen hidden" aria-labelledby="langTitle">
+    <div class="lang-head">
+      <span class="lang-globe" data-ic="globe" data-size="26"></span>
+      <h1 id="langTitle" data-i18n="lang_pick_title"></h1>
+      <p data-i18n="lang_pick_sub"></p>
+    </div>
+    <div class="lang-grid">
+      <button class="lang-card" type="button" data-lang-choice="en" lang="en"><span class="lang-name">English</span><span class="lang-sub">English</span></button>
+      <button class="lang-card" type="button" data-lang-choice="ko" lang="ko"><span class="lang-name">한국어</span><span class="lang-sub">Korean</span></button>
+      <button class="lang-card" type="button" data-lang-choice="zh" lang="zh"><span class="lang-name">中文</span><span class="lang-sub">Chinese</span></button>
+      <button class="lang-card" type="button" data-lang-choice="ru" lang="ru"><span class="lang-name">Русский</span><span class="lang-sub">Russian</span></button>
+    </div>
+  </section>
+
   <section id="screenLoading" class="loading" data-i18n="connecting"></section>
 
   <section id="screenError" class="card err hidden">
@@ -301,17 +328,22 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
   if (!token) { try { token = localStorage.getItem(LS_KEY); } catch (e) {} }
   if (token && !/^v_[a-z0-9]{10,40}$/.test(token)) token = null;
 
+  // A language is already chosen when a ticket exists or the URL names one (?lang=ko);
+  // otherwise the visitor picks a language before a number is issued.
+  var LANGS = ['en', 'ko', 'zh', 'ru'];
+  var langChosen = !!token || LANGS.indexOf(qs.get('lang')) !== -1;
+
   var me = null, ahead = 0, eta = null, progress = null, currentErrorKey = null;
   var isConfirmed = false, lastSync = Date.now(), createdNow = false;
   var firstState = true, lastCalledAt = null, soonSent = false, lastAlert = 0;
 
   function show(which) {
     if (which !== 'screenError') currentErrorKey = null;
-    ['screenLoading', 'screenError', 'screenMain'].forEach(function (id) {
-      var el = $(id);
-      if (id === 'screenMain') { el.classList.toggle('hidden', id !== which); }
-      else el.classList.toggle('hidden', id !== which);
+    ['screenLang', 'screenLoading', 'screenError', 'screenMain'].forEach(function (id) {
+      $(id).classList.toggle('hidden', id !== which);
     });
+    // The language picker itself is the switcher on the first screen.
+    $('langSelect').classList.toggle('hidden', which === 'screenLang');
   }
   function showError(key) {
     currentErrorKey = key;
@@ -550,15 +582,34 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
     $('liveBadge').classList.toggle('off', !on);
     $('conn').classList.toggle('hidden', on);
   }
+  function joinQueue() {
+    var payload = { country: COUNTRIES[0] || 'KOR' };
+    if (entry) payload.entry = entry;
+    socket.emit('visitor-join', payload);
+  }
+  function chooseLanguage(code) {
+    if (langChosen || LANGS.indexOf(code) === -1) return;
+    langChosen = true;
+    if (window.setQmsLanguage) window.setQmsLanguage(code);
+    try {
+      var u = new URL(location.href);
+      u.searchParams.set('lang', code);
+      history.replaceState(null, '', u.pathname + u.search + u.hash);
+    } catch (e) {}
+    show('screenLoading');
+    if (socket.connected) joinQueue();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-lang-choice]'), function (btn) {
+    btn.addEventListener('click', function () { chooseLanguage(btn.getAttribute('data-lang-choice')); });
+  });
+
+  show(langChosen ? 'screenLoading' : 'screenLang');
+
   socket.on('connect', function () {
     setLive(true);
     if (token) socket.emit('visitor-join', { sessionToken: token });
-    else {
-      var country = COUNTRIES[0] || 'KOR';
-      var payload = { country: country };
-      if (entry) payload.entry = entry;
-      socket.emit('visitor-join', payload);
-    }
+    else if (langChosen) joinQueue();
+    else show('screenLang');
   });
   socket.on('disconnect', function () { setLive(false); });
 
@@ -577,9 +628,7 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
     if (key === 'pick_country') {
       // Single-country deployment: never ask the visitor to pick, just start a fresh ticket.
       forgetSession();
-      var payload = { country: COUNTRIES[0] || 'GBR' };
-      if (entry) payload.entry = entry;
-      socket.emit('visitor-join', payload);
+      joinQueue();
       return;
     }
     if (key === 'session_expired') forgetSession();
@@ -592,7 +641,7 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
   $('backBtn').addEventListener('click', function () { if (token) socket.emit('visitor-return', { sessionToken: token }); });
   $('stepAwayBtn').addEventListener('click', function () { if (token) socket.emit('visitor-step-away', { sessionToken: token }); });
   $('backBtnAway').addEventListener('click', function () { if (token) socket.emit('visitor-return-from-away', { sessionToken: token }); });
-  $('newBtn').addEventListener('click', function () { forgetSession(); var country = COUNTRIES[0] || 'KOR'; socket.emit('visitor-join', { country: country }); });
+  $('newBtn').addEventListener('click', function () { forgetSession(); joinQueue(); });
   $('cancelBtn').addEventListener('click', function () {
     openModal({ icon: 'x', cls: 'danger', title: t('cancel_title'), text: t('cancel_text'), buttons: [
       { label: t('btn_keep'), cls: 'btn-primary' },
@@ -600,10 +649,7 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
     ] });
   });
   $('overlay').addEventListener('click', function (e) { if (e.target === this) closeModal(); });
-  $('retryBtn').addEventListener('click', function () {
-    var country = COUNTRIES[0] || 'KOR';
-    socket.emit('visitor-join', { country: country });
-  });
+  $('retryBtn').addEventListener('click', function () { joinQueue(); });
 
   setInterval(function () { if (socket.connected && token) socket.emit('visitor-ping', { sessionToken: token }); }, 15000);
   document.addEventListener('visibilitychange', function () {

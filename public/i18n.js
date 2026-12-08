@@ -5,6 +5,7 @@
     en: {
       app_title: 'Queue Token', admin_title: 'Queue Admin', lang_select: 'Language',
       lang_en: 'English', lang_ko: '한국어', lang_zh: '中文', lang_ru: 'Русский',
+      lang_pick_title: 'Select your language', lang_pick_sub: 'Choose a language to get your queue number.',
       reconnecting: 'Connection lost. Reconnecting…', connecting: 'Connecting…',
       live: 'LIVE', offline_badge: 'OFFLINE',
       pick_title: 'Select your service', pick_sub: 'Choose one to get your queue number.',
@@ -79,6 +80,7 @@
     ko: {
       app_title: '대기 번호', admin_title: '관리자', lang_select: '언어',
       lang_en: 'English', lang_ko: '한국어', lang_zh: '中文', lang_ru: 'Русский',
+      lang_pick_title: '언어를 선택하세요', lang_pick_sub: '언어를 선택하면 대기 번호가 발급됩니다.',
       reconnecting: '연결이 끊어졌습니다. 다시 연결 중…', connecting: '연결 중…',
       live: 'LIVE', offline_badge: 'OFFLINE',
       pick_title: '서비스를 선택하세요', pick_sub: '선택하시면 대기 번호가 발급됩니다.',
@@ -153,6 +155,7 @@
     zh: {
       app_title: '排队号码', admin_title: '队列管理', lang_select: '语言',
       lang_en: 'English', lang_ko: '한국어', lang_zh: '中文', lang_ru: 'Русский',
+      lang_pick_title: '请选择语言', lang_pick_sub: '选择语言后即可领取排队号码。',
       reconnecting: '连接已断开，正在重新连接…', connecting: '正在连接…',
       live: '实时', offline_badge: '离线',
       pick_title: '请选择服务', pick_sub: '选择后即可领取排队号码。',
@@ -211,6 +214,7 @@
     ru: {
       app_title: 'Номер в очереди', admin_title: 'Администрирование очереди', lang_select: 'Язык',
       lang_en: 'English', lang_ko: '한국어', lang_zh: '中文', lang_ru: 'Русский',
+      lang_pick_title: 'Выберите язык', lang_pick_sub: 'Выберите язык, чтобы получить номер в очереди.',
       reconnecting: 'Соединение потеряно. Повторное подключение…', connecting: 'Подключение…',
       live: 'ОНЛАЙН', offline_badge: 'ОФЛАЙН',
       pick_title: 'Выберите услугу', pick_sub: 'Выберите услугу, чтобы получить номер в очереди.',
