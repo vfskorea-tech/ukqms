@@ -40,18 +40,21 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
 .conn{max-width:448px;margin:4px auto 0;padding:10px;border-radius:12px;background:var(--danger);color:#fff;font-size:14px;font-weight:700;text-align:center}
 .loading{text-align:center;color:var(--muted);padding:64px 0;font-size:18px;font-weight:600}
 
-.lang-screen{display:flex;flex-direction:column;gap:22px;padding-top:12px}
-.lang-head{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
-.lang-globe{width:56px;height:56px;border-radius:18px;background:var(--primary-50);color:var(--primary);display:flex;align-items:center;justify-content:center}
-.lang-head h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.3px}
-.lang-head p{margin:0;font-size:15px;line-height:1.45;color:var(--muted)}
+.lang-screen{display:flex;flex-direction:column;gap:18px;padding-top:16px}
+.lang-head{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:10px;padding:24px 20px;border-radius:24px;background:var(--primary);color:var(--surface);text-align:center}
+.lang-head::after{content:"";position:absolute;width:180px;height:180px;right:-72px;top:-104px;border-radius:50%;background:rgba(255,255,255,.08)}
+.lang-head>*{position:relative;z-index:1}
+.lang-globe{width:56px;height:56px;border-radius:16px;background:rgba(255,255,255,.16);color:var(--surface);display:flex;align-items:center;justify-content:center}
+.lang-head h1{margin:0;font-size:26px;font-weight:800;letter-spacing:-.3px}
+.lang-head p{margin:0;font-size:16px;line-height:1.45;color:rgba(255,255,255,.9)}
 .lang-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.lang-card{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-height:96px;padding:16px;border:1.5px solid var(--border);border-radius:18px;background:var(--surface);box-shadow:var(--sh);font-family:inherit;text-align:left;cursor:pointer;transition:transform .1s,border-color .15s}
+.lang-card{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-height:104px;padding:16px;border:2px solid var(--border);border-radius:16px;background:var(--surface);box-shadow:var(--sh);font-family:inherit;text-align:left;cursor:pointer;transition:transform .1s,border-color .15s,box-shadow .15s}
 .lang-card:active{transform:scale(.98)}
-.lang-card:hover,.lang-card:focus-visible{border-color:var(--primary)}
-.lang-name{font-size:20px;font-weight:800;color:var(--text)}
-.lang-sub{font-size:13px;font-weight:600;color:var(--muted)}
-@media (max-width:360px){.lang-card{min-height:88px;padding:14px}.lang-name{font-size:18px}}
+.lang-card:hover{border-color:var(--primary);box-shadow:0 6px 18px rgba(0,51,160,.12)}
+.lang-card:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+.lang-name{font-size:24px;font-weight:800;color:var(--text)}
+.lang-sub{font-size:14px;font-weight:600;color:var(--muted)}
+@media (max-width:360px){.lang-card{min-height:96px;padding:14px}.lang-name{font-size:20px}}
 
 .card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:20px;box-shadow:var(--sh)}
 .err{text-align:center;background:var(--danger-50);border-color:var(--danger);color:var(--danger);font-size:18px;font-weight:700;padding:32px 20px}
@@ -102,6 +105,8 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
 .bump{animation:bump .28s ease-out}
 .ios-note{display:flex;gap:10px;align-items:flex-start;margin:0;padding:14px;border-radius:14px;background:var(--warning-50);color:var(--warning-strong);font-size:15px;line-height:22px;font-weight:600}
 .ios-note svg{margin-top:2px}
+.phone-note{display:flex;gap:10px;align-items:flex-start;margin:0;padding:14px;border:1px solid var(--secondary);border-radius:16px;background:var(--secondary-50);color:var(--primary);font-size:16px;line-height:1.45;font-weight:600}
+.phone-note svg{margin-top:2px}
 
 .support{display:flex;align-items:center;gap:14px;padding:16px}
 .sup-ic{width:48px;height:48px;border-radius:50%;background:var(--secondary-50);color:var(--secondary);display:flex;align-items:center;justify-content:center}
@@ -250,6 +255,7 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
       <small id="notifySub"></small>
     </button>
     <p id="iosNote" class="ios-note hidden"><span data-ic="info" data-size="20"></span><span data-i18n="ios_note"></span></p>
+    <p id="phoneNote" class="phone-note hidden"><span data-ic="info" data-size="20"></span><span data-i18n="phone_note"></span></p>
     <button id="stepAwayBtn" class="btn btn-outline hidden" type="button" data-i18n="btn_step_away"></button>
     <button id="cancelBtn" class="btn btn-danger hidden" type="button"><span data-ic="x" data-size="20" data-sw="2.4"></span><span data-i18n="btn_cancel_ticket"></span></button>
 
@@ -443,7 +449,7 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
     $('chipIcon').innerHTML = svg(CHIP[st] || 'clock', 16, 2.4);
     $('chipText').textContent = t('status_' + st);
 
-    ['confirmBtn', 'backBtn', 'backBtnAway', 'newBtn', 'callBox', 'msg', 'stats', 'etaNote', 'stepAwayBtn', 'cancelBtn', 'notifyBtn'].forEach(function (id) { $(id).classList.add('hidden'); });
+    ['confirmBtn', 'backBtn', 'backBtnAway', 'newBtn', 'callBox', 'msg', 'stats', 'etaNote', 'stepAwayBtn', 'cancelBtn', 'notifyBtn', 'phoneNote'].forEach(function (id) { $(id).classList.add('hidden'); });
     var title = '', sub = '', cur = 1, paused = false;
 
     if (st === 'WAITING') {
@@ -451,7 +457,7 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
       $('stats').classList.remove('hidden'); $('etaNote').classList.remove('hidden');
       setText($('aheadV'), ahead);
       setText($('etaV'), eta != null ? eta : '-');
-      $('stepAwayBtn').classList.remove('hidden'); $('cancelBtn').classList.remove('hidden'); $('notifyBtn').classList.remove('hidden');
+      $('stepAwayBtn').classList.remove('hidden'); $('cancelBtn').classList.remove('hidden'); $('notifyBtn').classList.remove('hidden'); $('phoneNote').classList.remove('hidden');
       cur = ahead <= 1 ? 2 : 1;
     } else if (st === 'CALLED') {
       $('callBox').classList.remove('hidden'); $('notifyBtn').classList.remove('hidden');
