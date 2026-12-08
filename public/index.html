@@ -105,7 +105,7 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
 .bump{animation:bump .28s ease-out}
 .ios-note{display:flex;gap:10px;align-items:flex-start;margin:0;padding:14px;border-radius:14px;background:var(--warning-50);color:var(--warning-strong);font-size:15px;line-height:22px;font-weight:600}
 .ios-note svg{margin-top:2px}
-.phone-note{display:flex;gap:10px;align-items:flex-start;margin:0;padding:14px;border:1px solid var(--secondary);border-radius:16px;background:var(--secondary-50);color:var(--primary);font-size:16px;line-height:1.45;font-weight:600}
+.phone-note{display:flex;gap:10px;align-items:center;margin:0;padding:8px 12px;border:1px solid var(--secondary);border-radius:12px;background:var(--secondary-50);color:var(--primary);font-size:15px;line-height:1.4;font-weight:600}
 .phone-note svg{margin-top:2px}
 
 .support{display:flex;align-items:center;gap:14px;padding:16px}
@@ -207,6 +207,7 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
   </section>
 
   <section id="screenMain" class="hidden" style="display:flex;flex-direction:column;gap:16px">
+    <p id="phoneNote" class="phone-note hidden"><span data-ic="info" data-size="20"></span><span data-i18n="phone_note"></span></p>
     <section id="hero" class="hero st-waiting" aria-live="polite">
       <div class="hero-top">
         <span class="hero-label" data-i18n="ticket_label"></span>
@@ -255,7 +256,6 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
       <small id="notifySub"></small>
     </button>
     <p id="iosNote" class="ios-note hidden"><span data-ic="info" data-size="20"></span><span data-i18n="ios_note"></span></p>
-    <p id="phoneNote" class="phone-note hidden"><span data-ic="info" data-size="20"></span><span data-i18n="phone_note"></span></p>
     <button id="stepAwayBtn" class="btn btn-outline hidden" type="button" data-i18n="btn_step_away"></button>
     <button id="cancelBtn" class="btn btn-danger hidden" type="button"><span data-ic="x" data-size="20" data-sw="2.4"></span><span data-i18n="btn_cancel_ticket"></span></button>
 
