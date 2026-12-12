@@ -99,6 +99,7 @@ jobs:
             fi
             git pull --ff-only origin "$BRANCH"
             test -f .env || { echo "Create a UAT-specific .env in $UAT_DIR first." >&2; exit 1; }
+            chmod +x ./ukqms 2>/dev/null || true
             test -x ./ukqms || { echo "ukqms binary missing (Rust build was skipped). Dispatch UAT from a branch with Rust changes vs main." >&2; exit 1; }
 
             for service in abccqms-uat kahoot-uat japanqms-uat ukqms-uat; do

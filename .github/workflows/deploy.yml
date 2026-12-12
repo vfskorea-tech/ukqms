@@ -69,6 +69,7 @@ jobs:
             set -e
             cd /home/ubuntu/ukqms
             git pull --ff-only origin main
+            chmod +x ./ukqms 2>/dev/null || true
             test -x ./ukqms || { echo "ukqms binary missing (Rust build was skipped on a server without a previous binary). Push a Rust change to main once." >&2; exit 1; }
             pm2 delete ukqms-service >/dev/null 2>&1 || true
             PORT=3003 BASE_PATH=/ukqms pm2 start ./ukqms --name ukqms-service
