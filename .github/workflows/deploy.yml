@@ -77,4 +77,6 @@ jobs:
             PORT=3003 BASE_PATH=/ukqms pm2 start ./ukqms --name ukqms-service
             pm2 delete ukqms-uat >/dev/null 2>&1 || true
             pm2 save
+            sleep 3
+            pm2 logs ukqms-service --lines 20 --nostream || true
             echo "✅ Deployment Successful!"

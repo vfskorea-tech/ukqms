@@ -110,3 +110,5 @@ jobs:
             done
             PORT=9999 BASE_PATH=/uat pm2 start ./ukqms --name ukqms-uat
             pm2 save
+            sleep 3
+            pm2 logs ukqms-uat --lines 20 --nostream || true
