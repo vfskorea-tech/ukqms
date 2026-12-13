@@ -10,10 +10,55 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  changes:
     runs-on: ubuntu-latest
-
+    outputs:
+      rust: ${{ steps.filter.outputs.rust }}
     steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            rust:
+              - 'Cargo.toml'
+              - 'Cargo.lock'
+              - 'src/**'
+              - 'assets/**'
+              - '.github/workflows/deploy.yml'
+              - '.github/workflows/deploy-uat.yml'
+
+  build:
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ukqms-binary
+          path: target/release/ukqms
+
+  deploy:
+    needs: [changes, build]
+    if: ${{ !cancelled() && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    steps:
+      - if: needs.changes.outputs.rust == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: ukqms-binary
+      - if: needs.changes.outputs.rust == 'true'
+        name: Copy binary to server
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          source: ukqms
+          target: /home/ubuntu/ukqms/
       - name: SSH into Oracle Server and Deploy
         uses: appleboy/ssh-action@v1.2.5
         with:
@@ -22,33 +67,16 @@ jobs:
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: |
             set -e
-
             export NVM_DIR="$HOME/.nvm"
             [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
-
-            node -v
-            npm -v
-
             cd /home/ubuntu/ukqms
-
-            if [ -e package-lock.json ] && ! git ls-files --error-unmatch package-lock.json >/dev/null 2>&1; then
-              backup_dir="$HOME/ukqms-deploy-backups"
-              mkdir -p "$backup_dir"
-              backup_path="$backup_dir/package-lock.json-$(date +%Y%m%d%H%M%S)-$"
-              if [ -e "$backup_path" ]; then
-                echo "Backup path already exists: $backup_path" >&2
-                exit 1
-              fi
-              mv -- package-lock.json "$backup_path"
-              echo "Preserved untracked package-lock.json at $backup_path"
-            fi
-
             git pull --ff-only origin main
-
-            npm ci
-
-            PORT=3003 BASE_PATH=/ukqms pm2 restart ukqms-service --update-env || PORT=3003 BASE_PATH=/ukqms pm2 start server.js --name ukqms-service
+            chmod +x ./ukqms 2>/dev/null || true
+            test -x ./ukqms || { echo "ukqms binary missing (Rust build was skipped on a server without a previous binary). Push a Rust change to main once." >&2; exit 1; }
+            pm2 delete ukqms-service >/dev/null 2>&1 || true
+            PORT=3003 BASE_PATH=/ukqms pm2 start ./ukqms --name ukqms-service
             pm2 delete ukqms-uat >/dev/null 2>&1 || true
             pm2 save
-
+            sleep 3
+            pm2 logs ukqms-service --lines 20 --nostream || true
             echo "✅ Deployment Successful!"

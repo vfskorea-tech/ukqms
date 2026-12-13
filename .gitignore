@@ -39,6 +39,7 @@ build/Release
 node_modules/
 jspm_packages/
 web_modules/
+graphify-out/
 
 # TypeScript
 *.tsbuildinfo
@@ -129,3 +130,7 @@ vite.config.ts.timestamp-*
 state.json
 history.json
 push-subs.json
+
+# Rust backend
+target/
+/ukqms

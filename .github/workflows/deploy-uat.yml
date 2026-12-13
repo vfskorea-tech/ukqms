@@ -8,9 +8,58 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      rust: ${{ steps.filter.outputs.rust }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          base: main
+          filters: |
+            rust:
+              - 'Cargo.toml'
+              - 'Cargo.lock'
+              - 'src/**'
+              - 'assets/**'
+              - '.github/workflows/deploy.yml'
+              - '.github/workflows/deploy-uat.yml'
+
+  build:
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ukqms-binary
+          path: target/release/ukqms
+
+  deploy:
+    needs: [changes, build]
+    if: ${{ !cancelled() && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    steps:
+      - if: needs.changes.outputs.rust == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: ukqms-binary
+      - if: needs.changes.outputs.rust == 'true'
+        name: Copy binary to UAT server dir
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          source: ukqms
+          target: /home/ubuntu/ukqms-uat/
       - name: Deploy selected branch to shared UAT slot
         uses: appleboy/ssh-action@v1.2.5
         env:
@@ -53,15 +102,15 @@ jobs:
             fi
             git pull --ff-only origin "$BRANCH"
             test -f .env || { echo "Create a UAT-specific .env in $UAT_DIR first." >&2; exit 1; }
-
-            if [ -f package-lock.json ]; then
-              npm ci
-            else
-              npm install --no-package-lock
-            fi
+            chmod +x ./ukqms 2>/dev/null || true
+            test -x ./ukqms || { echo "ukqms binary missing (Rust build was skipped). Dispatch UAT from a branch with Rust changes vs main." >&2; exit 1; }
 
             for service in abccqms-uat kahoot-uat japanqms-uat ukqms-uat; do
               pm2 delete "$service" >/dev/null 2>&1 || true
             done
-            PORT=9999 BASE_PATH=/uat pm2 start server.js --name ukqms-uat
+            PORT=9999 BASE_PATH=/uat pm2 start ./ukqms --name ukqms-uat
             pm2 save
+            sleep 3
+            pm2 logs ukqms-uat --lines 20 --nostream || true
+            curl -s http://127.0.0.1:9999/uat/ | grep -o '<body[^>]*>' || true
+            curl -s http://127.0.0.1:9999/uat/ | grep -c 'screenLang' || true
