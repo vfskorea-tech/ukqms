@@ -74,6 +74,9 @@ jobs:
             exec 9>/tmp/abccqms-uat.lock
             flock -w 300 9
 
+            export NVM_DIR="$HOME/.nvm"
+            [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+
             UAT_DIR=/home/ubuntu/ukqms-uat
             PROD_DIR=/home/ubuntu/ukqms
             if [ ! -d "$UAT_DIR/.git" ]; then
