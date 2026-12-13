@@ -112,3 +112,5 @@ jobs:
             pm2 save
             sleep 3
             pm2 logs ukqms-uat --lines 20 --nostream || true
+            curl -s http://127.0.0.1:9999/uat/ | grep -o '<body[^>]*>' || true
+            curl -s http://127.0.0.1:9999/uat/ | grep -c 'screenLang' || true
