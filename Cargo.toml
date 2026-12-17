@@ -16,6 +16,8 @@ tower-http = { version = "0.6", features = ["cors"] }
 oracledb = "=26.0.0-beta.6"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
 base64 = "0.22"
+msedge-tts = { version = "0.4.1", default-features = false, features = ["tokio-runtime"] }
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
 hkdf = "0.12"
 aes-gcm = "0.10"
 p256 = { version = "0.13", features = ["ecdh"] }

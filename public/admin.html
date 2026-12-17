@@ -410,6 +410,7 @@ kbd{display:none;font:700 14px var(--font);padding:2px 7px;border-radius:6px;bac
     } else if (v.status === 'HELD') {
       act.appendChild(btn('call', 'megaphone', t('btn_call_again'), 'call', v.id, busy));
     } else if (v.status === 'CALLED') {
+      act.appendChild(btn('recall', 'megaphone', t('btn_recall'), 'recall', v.id, false));
       act.appendChild(btn('done', 'check', t('btn_done'), 'done', v.id, false, 'F'));
       act.appendChild(btn('hold', 'pause', t('btn_hold'), 'hold', v.id, false, 'H'));
       act.appendChild(btn('reject', 'x', t('btn_reject'), 'reject', v.id, false));
@@ -477,6 +478,7 @@ kbd{display:none;font:700 14px var(--font);padding:2px 7px;border-radius:6px;bac
     if (!b) return;
     var a = b.getAttribute('data-action'), id = b.getAttribute('data-id');
     if (a === 'call') tryCall('admin-call', { id: id });
+    else if (a === 'recall') socket.emit('admin-recall', { id: id });
     else if (a === 'hold') socket.emit('admin-hold', { id: id });
     else if (a === 'done') socket.emit('admin-done', { id: id });
     else if (a === 'reject') {

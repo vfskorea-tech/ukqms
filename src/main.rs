@@ -290,6 +290,8 @@ struct Visitor {
     reservation_checked: Value,
     #[serde(default)]
     extra_service: String,
+    #[serde(default)]
+    lang: String,
 }
 impl Visitor {
     fn label(&self) -> String { format!("{}{}", self.country, self.number) }
@@ -351,6 +353,7 @@ fn sanitize_visitor(v: &Value) -> Option<Visitor> {
         completed_at: num_ts("completedAt"), stepped_at: num_ts("steppedAt"),
         assigned_counter: assigned, last_ping: 0, checklist, reservation_checked,
         extra_service: o.get("extraService").and_then(|x| x.as_str()).unwrap_or("").into(),
+        lang: norm_lang(o.get("lang").and_then(|x| x.as_str()).unwrap_or("en")).into(),
     })
 }
 fn fresh_state(cfg: &Config, date_key: &str) -> StateFile {
@@ -762,6 +765,7 @@ struct App {
     db_check_limiter: Limiter,
     report_limiter: Limiter,
     report_login_limiter: Limiter,
+    tts_limiter: Limiter,
     io: OnceLock<SocketIo>,
     http_client: reqwest::Client,
 }
@@ -965,7 +969,12 @@ fn new_id(inner: &Inner) -> String {
         if !inner.state.visitors.iter().any(|v| v.id == id) { return id; }
     }
 }
-fn create_visitor(app: &Shared, inner: &mut Inner, country: &str) -> Visitor {
+fn norm_lang(s: &str) -> &'static str {
+    match s.trim().to_ascii_lowercase().as_str() {
+        "ko" => "ko", "zh" => "zh", "ru" => "ru", _ => "en",
+    }
+}
+fn create_visitor(app: &Shared, inner: &mut Inner, country: &str, lang: &str) -> Visitor {
     let now = now_ms();
     let ahead = inner.state.visitors.iter().filter(|v| v.status == "WAITING").count() as i64;
     let number = { let seq = inner.state.seqs.entry(country.to_string()).or_insert(0); *seq += 1; *seq };
@@ -975,7 +984,7 @@ fn create_visitor(app: &Shared, inner: &mut Inner, country: &str) -> Visitor {
         called_at: None, held_at: None, returned_at: None, first_called_at: None,
         completed_at: None, stepped_at: None, assigned_counter: None, last_ping: now,
         checklist: json!({"reservation_check": false, "checklist": false, "additional_docs": false, "extra_service": false}),
-        reservation_checked: json!(false), extra_service: String::new(),
+        reservation_checked: json!(false), extra_service: String::new(), lang: norm_lang(lang).to_string(),
     };
     inner.state.visitors.push(v.clone());
     app.mark_save(inner);
@@ -1334,9 +1343,10 @@ async fn h_visitor_join(socket: SocketRef, Data(data): Data<Value>, app: SState<
             }
         }
         if !app.join_limiter.hit(&conn.ip) { return v_err(&socket, "rate_limited"); }
+        let vlang = norm_lang(p.get("lang").and_then(|l| l.as_str()).unwrap_or("en"));
         let (v, ) = {
             let mut inner = app.inner.lock().unwrap();
-            (create_visitor(&app, &mut inner, &jc),)
+            (create_visitor(&app, &mut inner, &jc, vlang),)
         };
         (v, true)
     };
@@ -1532,7 +1542,7 @@ async fn h_staff_issue(socket: SocketRef, Data(data): Data<Value>, app: SState<S
     if !*conn.staff.lock().unwrap() { return a_err(&socket, "err_not_logged_in"); }
     if !conn.staff_limiter.hit(&conn.ip) { return a_err(&socket, "rate_limited"); }
     let country = data.get("country").and_then(|c| c.as_str()).filter(|c| app.cfg.countries.iter().any(|x| x == c)).unwrap_or(&app.cfg.countries[0]).to_string();
-    let v = { let mut inner = app.inner.lock().unwrap(); create_visitor(&app, &mut inner, &country) };
+    let v = { let mut inner = app.inner.lock().unwrap(); create_visitor(&app, &mut inner, &country, "en") };
     let _ = socket.emit("staff-issued", &json!({"number": v.number, "label": v.label(), "country": v.country}));
     if let Some(io) = app.io() { let _ = io.to("admins").emit("arrived", &json!({"id": v.id, "label": v.label()})).await; }
     broadcast(&app, false).await;
@@ -1589,6 +1599,32 @@ async fn h_admin_call(socket: SocketRef, Data(data): Data<Value>, app: SState<Sh
     if !["WAITING", "HELD", "RETURNED"].contains(&v.status.as_str()) { return a_err(&socket, "err_bad_state"); }
     { let mut inner = app.inner.lock().unwrap(); if counter_busy(&mut inner, c) { return a_err(&socket, "err_counter_busy"); } }
     call_visitor(&app, &v.id, c).await;
+}
+}
+
+async fn h_admin_recall(socket: SocketRef, Data(data): Data<Value>, app: SState<Shared>) {
+    ensure_today(&app).await;
+    let Some(c) = admin_counter_of(&app, &socket) else { return a_err(&socket, "err_not_logged_in") };
+    {
+    let v = { let inner = app.inner.lock().unwrap(); visitor_by_id(&inner, &data) };
+    let Some(v) = v else { return a_err(&socket, "err_not_found") };
+    if v.status != "CALLED" { return a_err(&socket, "err_bad_state"); }
+    if v.assigned_counter != Some(c) { return a_err(&socket, "err_wrong_counter"); }
+    let snap = {
+        let mut inner = app.inner.lock().unwrap();
+        inner.save_dirty = true;
+        let s = inner.state.visitors.iter_mut().find(|x| x.id == v.id).unwrap();
+        s.called_at = Some(now_ms());
+        s.clone()
+    };
+    app.persist(&snap);
+    if let Some(io) = app.io() {
+        let _ = io.to(format!("v:{}", snap.session_token)).emit("called", &json!({"id": snap.id, "counter": c})).await;
+    }
+    let payload = json!({"title": "Please go to the counter", "body": format!("Ticket {} \u{2014} please proceed now.", snap.label()), "url": format!("{}/", app.cfg.base), "tag": format!("ukq-call-{}", snap.id)}).to_string();
+    send_push_to_token(&app, &snap.session_token, &payload);
+    start_push_repeat(&app, &snap);
+    broadcast(&app, false).await;
 }
 }
 
@@ -1763,6 +1799,7 @@ async fn on_connect(socket: SocketRef, app: SState<Shared>) {
     socket.on("admin-next", h_admin_next);
     socket.on("admin-call", h_admin_call);
     socket.on("admin-call-again", h_admin_call);
+    socket.on("admin-recall", h_admin_recall);
     socket.on("admin-hold", h_admin_hold);
     socket.on("admin-done", h_admin_done);
     socket.on("admin-reject", h_admin_reject);
@@ -1827,6 +1864,7 @@ fn display_payload(inner: &Inner, now: i64) -> Value {
             "counter": c,
             "counterName": counter_name(c).map(|s| s.to_string()).unwrap_or_else(|| format!("Counter {c}")),
             "calledAt": v.called_at,
+            "lang": norm_lang(&v.lang),
         })
     }).collect();
     json!({"now": now, "waiting": waiting, "tickets": tickets})
@@ -1838,6 +1876,84 @@ async fn h_display_state(app: AxState<Shared>) -> Response {
     let mut res = (StatusCode::OK, Json(payload)).into_response();
     res.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     res
+}
+
+fn tts_voice(lang: &str) -> &'static str {
+    match norm_lang(lang) {
+        "ko" => "ko-KR-SunHiNeural",
+        "zh" => "zh-CN-XiaoxiaoNeural",
+        "ru" => "ru-RU-SvetlanaNeural",
+        _ => "en-GB-SoniaNeural",
+    }
+}
+fn announce_text(lang: &str, label: &str, counter: i64) -> String {
+    match norm_lang(lang) {
+        "ko" => format!("{label} 호출되었습니다. 다음의 카운터로 와주세요. 카운터 {counter}."),
+        "zh" => format!("{label} 号已呼叫。请前往 {counter} 号柜台。"),
+        "ru" => format!("Талон {label} вызван. Пожалуйста, подойдите к окну {counter}."),
+        _ => format!("Ticket {label} has been called. Please proceed to counter {counter}."),
+    }
+}
+async fn edge_tts(text: &str, voice: &str) -> Result<Vec<u8>, String> {
+    use msedge_tts::tts::client::tokio_runtime::connect_async;
+    use msedge_tts::tts::SpeechConfig;
+    let cfg = SpeechConfig {
+        voice_name: voice.to_string(),
+        audio_format: "audio-24khz-48kbitrate-mono-mp3".to_string(),
+        pitch: 0, rate: 0, volume: 0,
+    };
+    let work = async move {
+        let mut client = connect_async().await?;
+        client.synthesize(text, &cfg).await
+    };
+    let audio = match tokio::time::timeout(Duration::from_secs(15), work).await {
+        Err(_) => return Err("timeout".to_string()),
+        Ok(Err(e)) => return Err(format!("edge-tts failed: {e}")),
+        Ok(Ok(a)) => a,
+    };
+    if audio.audio_bytes.is_empty() { return Err("edge-tts sent no audio".to_string()); }
+    Ok(audio.audio_bytes)
+}
+fn tts_cache() -> &'static Mutex<HashMap<String, Vec<u8>>> {
+    static CACHE: OnceLock<Mutex<HashMap<String, Vec<u8>>>> = OnceLock::new();
+    CACHE.get_or_init(|| Mutex::new(HashMap::new()))
+}
+async fn h_display_tts(app: AxState<Shared>, conn: ConnectInfo<SocketAddr>, headers: HeaderMap, Json(body): Json<Value>) -> Response {
+    let ip = req_ip(&app, &headers, conn);
+    if !app.tts_limiter.hit(&ip) {
+        return no_store(json_err(StatusCode::TOO_MANY_REQUESTS, "Too many voice requests. Try again in a minute."));
+    }
+    let label = body.get("label").and_then(|v| v.as_str()).unwrap_or("").trim();
+    let counter = body.get("counter").and_then(|v| v.as_i64()).unwrap_or(0);
+    let lang = norm_lang(body.get("lang").and_then(|v| v.as_str()).unwrap_or("en"));
+    if label.is_empty() || label.len() > 20 || !(1..=COUNTER_COUNT).contains(&counter) {
+        return no_store(json_err(StatusCode::BAD_REQUEST, "invalid_request"));
+    }
+    let key = format!("{lang}|{label}|{counter}");
+    if let Some(bytes) = tts_cache().lock().unwrap().get(&key).cloned() {
+        let mut res = Response::new(Body::from(bytes));
+        res.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("audio/mpeg"));
+        res.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("private, max-age=3600"));
+        return res;
+    }
+    let text = announce_text(lang, label, counter);
+    match edge_tts(&text, tts_voice(lang)).await {
+        Ok(bytes) => {
+            {
+                let mut cache = tts_cache().lock().unwrap();
+                if cache.len() >= 200 { cache.clear(); }
+                cache.insert(key, bytes.clone());
+            }
+            let mut res = Response::new(Body::from(bytes));
+            res.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("audio/mpeg"));
+            res.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("private, max-age=3600"));
+            res
+        }
+        Err(e) => {
+            eprintln!("[tts] {e}");
+            no_store(json_err(StatusCode::SERVICE_UNAVAILABLE, "tts_unavailable"))
+        }
+    }
 }
 
 async fn h_display_subscribe(socket: SocketRef, app: SState<Shared>) {
@@ -2132,6 +2248,7 @@ const SOCKET_IO_CLIENT: &str = include_str!("../assets/socket.io.js");
 
 #[tokio::main]
 async fn main() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
     let cfg = load_config();
     let state = load_state(&cfg);
     let history = load_history(&cfg);
@@ -2161,6 +2278,7 @@ async fn main() {
         db_check_limiter: Limiter::new(5, 60_000),
         report_limiter: Limiter::new(20, 60_000),
         report_login_limiter: Limiter::new(5, 60_000),
+        tts_limiter: Limiter::new(120, 60_000),
         io: OnceLock::new(),
         http_client: reqwest::Client::new(),
     });
@@ -2189,6 +2307,7 @@ async fn main() {
         .route(&format!("{b}/staff"), get(|s: AxState<Shared>| page(s, "staff.html")))
         .route(&format!("{b}/display"), get(|s: AxState<Shared>| page(s, "display.html")))
         .route(&format!("{b}/api/display-state"), get(h_display_state))
+        .route(&format!("{b}/api/display-tts"), post(h_display_tts).layer(DefaultBodyLimit::max(1024)))
         .route(&format!("{b}/display/vfs"), get(h_vfs_proxy).post(h_vfs_proxy))
         .route(&format!("{b}/display/vfs/{{*path}}"), get(h_vfs_proxy).post(h_vfs_proxy))
         .route(&format!("{b}/q/{{token}}"), get(|s: AxState<Shared>, AxPath(tok): AxPath<String>| async move {
@@ -2246,6 +2365,7 @@ async fn main() {
                     app.db_check_limiter.prune();
                     app.report_limiter.prune();
                     app.report_login_limiter.prune();
+                    app.tts_limiter.prune();
                     let now = now_ms();
                     let sig = {
                         let inner = app.inner.lock().unwrap();

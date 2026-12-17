@@ -589,7 +589,7 @@ main{max-width:480px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-direc
     $('conn').classList.toggle('hidden', on);
   }
   function joinQueue() {
-    var payload = { country: COUNTRIES[0] || 'KOR' };
+    var payload = { country: COUNTRIES[0] || 'KOR', lang: window.QMS_LANG || 'en' };
     if (entry) payload.entry = entry;
     socket.emit('visitor-join', payload);
   }

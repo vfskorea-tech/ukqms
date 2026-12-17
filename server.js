@@ -608,6 +608,10 @@ router.get('/api/display-state', (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.json(displayPayload());
 });
+router.post('/api/display-tts', (req, res) => {
+  // Edge TTS is served by the Rust backend. The display page falls back to the browser voice.
+  res.status(503).json({ ok: false, message: 'tts_unavailable' });
+});
 const VFS_ORIGIN = 'https://iqms.vfsglobal.com';
 function readSmallBody(req) {
   return new Promise((resolve, reject) => {
@@ -766,7 +770,7 @@ function displayPayload() {
     .map((v) => ({
       id: v.id, label: labelOf(v), country: v.country, number: v.number,
       counter: v.assignedCounter, counterName: COUNTER_NAMES[v.assignedCounter] || ('Counter ' + v.assignedCounter),
-      calledAt: v.calledAt,
+      calledAt: v.calledAt, lang: normLang(v.lang),
     }));
   return { now, waiting, tickets };
 }
@@ -808,7 +812,8 @@ function newId() {
     if (!byId.has(id)) return id;
   }
 }
-function createVisitor(country) {
+function normLang(s) { return s === 'ko' || s === 'zh' || s === 'ru' ? s : 'en'; }
+function createVisitor(country, lang) {
   state.seqs[country] = (state.seqs[country] || 0) + 1;
   const now = Date.now();
   const ahead = state.visitors.filter((x) => x.status === 'WAITING').length;
@@ -817,7 +822,7 @@ function createVisitor(country) {
     joinedAt: now, issuedAt: now, aheadAtJoin: ahead, calledAt: null, firstCalledAt: null,
     heldAt: null, returnedAt: null, completedAt: null, steppedAt: null,
     assignedCounter: null, lastPing: now,
-    checklist: { reservation_check: false, checklist: false, additional_docs: false, extra_service: false }, reservationChecked: false, extraService: '',
+    checklist: { reservation_check: false, checklist: false, additional_docs: false, extra_service: false }, reservationChecked: false, extraService: '', lang: normLang(lang),
   };
   state.visitors.push(v);
   byToken.set(v.sessionToken, v);
@@ -938,7 +943,7 @@ io.on('connection', (socket) => {
         if (!entryOk) return vErr(entry ? 'qr_expired' : 'scan_required');
       }
       if (!joinLimiter.hit(socket.data.ip)) return vErr('rate_limited');
-      v = createVisitor(joinCountry);
+      v = createVisitor(joinCountry, p.lang);
       created = true;
     }
     if (socket.data.token && socket.data.token !== v.sessionToken) socket.leave('v:' + socket.data.token);
@@ -1097,7 +1102,7 @@ io.on('connection', (socket) => {
     if (!socket.data.staff) return aErr('err_not_logged_in');
     if (!staffIssueLimiter.hit(socket.data.ip)) return aErr('rate_limited');
     const country = isObj(p) && typeof p.country === 'string' && COUNTRIES.includes(p.country) ? p.country : COUNTRIES[0];
-    const v = createVisitor(country);
+    const v = createVisitor(country, 'en');
     socket.emit('staff-issued', { number: v.number, label: labelOf(v), country: v.country });
     io.to('admins').emit('arrived', { id: v.id, label: labelOf(v) });
     broadcast(false);
@@ -1133,6 +1138,16 @@ io.on('connection', (socket) => {
   });
   on(socket, 'admin-call', callSpecific);
   on(socket, 'admin-call-again', callSpecific);
+  on(socket, 'admin-recall', adminOnly((c, p) => {
+    const v = visitorById(p);
+    if (!v) return aErr('err_not_found');
+    if (v.status !== 'CALLED') return aErr('err_bad_state');
+    if (v.assignedCounter !== c) return aErr('err_wrong_counter');
+    v.calledAt = Date.now();
+    scheduleSave();
+    io.to('v:' + v.sessionToken).emit('called', { id: v.id, counter: c });
+    broadcast(false);
+  }));
   on(socket, 'admin-hold', adminOnly((c, p) => {
     const v = visitorById(p);
     if (!v) return aErr('err_not_found');

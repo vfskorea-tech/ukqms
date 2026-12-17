@@ -17,34 +17,34 @@ html,body{height:100%;margin:0;overflow:hidden;background:#0B1E46;font-family:va
 .pane{min-width:0;min-height:0;position:relative}
 .vfs{background:#fff}
 .vfs iframe{display:block;width:100%;height:100%;border:0;background:#fff}
-.board{display:flex;flex-direction:column;gap:2vh;padding:3vh 2.5vw;background:linear-gradient(160deg,#0033A0 0%,#001A52 100%);overflow:hidden}
+.board{display:flex;flex-direction:column;gap:1.6vh;padding:2.4vh 2vw;background:linear-gradient(160deg,#0033A0 0%,#001A52 100%);overflow:hidden}
 .board-head{display:flex;align-items:center;justify-content:space-between;gap:1vw}
-.title{display:flex;align-items:center;gap:.7vw;font-size:clamp(18px,3.4vh,44px);font-weight:800;letter-spacing:-.5px}
-.logo{width:clamp(30px,4.8vh,60px);height:clamp(30px,4.8vh,60px);border-radius:14px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-size:clamp(14px,2.2vh,28px);font-weight:800}
+.title{display:flex;align-items:center;gap:.6vw;font-size:clamp(16px,2.8vh,34px);font-weight:800;letter-spacing:-.3px}
+.logo{width:clamp(26px,4vh,48px);height:clamp(26px,4vh,48px);border-radius:12px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-size:clamp(13px,1.9vh,22px);font-weight:800}
 .head-right{display:flex;align-items:center;gap:.8vw}
-.live{display:flex;align-items:center;gap:.5vw;font-size:clamp(12px,2vh,24px);font-weight:600;color:rgba(255,255,255,.8);white-space:nowrap}
-.dot{width:clamp(9px,1.4vh,18px);height:clamp(9px,1.4vh,18px);border-radius:50%;background:var(--success);box-shadow:0 0 12px rgba(0,200,83,.8)}
+.live{display:flex;align-items:center;gap:.5vw;font-size:clamp(11px,1.6vh,19px);font-weight:600;color:rgba(255,255,255,.8);white-space:nowrap}
+.dot{width:clamp(8px,1.2vh,14px);height:clamp(8px,1.2vh,14px);border-radius:50%;background:var(--success);box-shadow:0 0 12px rgba(0,200,83,.8)}
 .live.off .dot{background:var(--danger);box-shadow:none}
-.sound-btn{display:inline-flex;align-items:center;gap:6px;padding:.6vh 1vw;border:1px solid rgba(255,255,255,.35);border-radius:99px;background:rgba(255,255,255,.12);color:#fff;font:700 clamp(12px,1.9vh,22px) var(--font);cursor:pointer;white-space:nowrap}
+.sound-btn{display:inline-flex;align-items:center;gap:6px;padding:.5vh .9vw;border:1px solid rgba(255,255,255,.35);border-radius:99px;background:rgba(255,255,255,.12);color:#fff;font:700 clamp(11px,1.6vh,18px) var(--font);cursor:pointer;white-space:nowrap}
 .sound-btn.ready{display:none}
 .sound-btn.pulse{animation:pulseBtn 1s ease-in-out infinite;background:var(--success);border-color:var(--success)}
 @keyframes pulseBtn{50%{transform:scale(1.06)}}
-.list{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:1.6vh;overflow:hidden}
-.empty{text-align:center;font-size:clamp(18px,3.6vh,48px);font-weight:700;color:rgba(255,255,255,.55);line-height:1.4}
-.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:1.2vw;padding:1.5vh 1.6vw;border-radius:18px;background:rgba(255,255,255,.09);border-left:clamp(5px,1vh,12px) solid var(--success);min-width:0}
+.list{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:1.2vh;overflow:hidden}
+.empty{text-align:center;font-size:clamp(16px,2.6vh,32px);font-weight:700;color:rgba(255,255,255,.55);line-height:1.4}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:1vw;padding:1.1vh 1.2vw;border-radius:14px;background:rgba(255,255,255,.09);border-left:clamp(4px,.7vh,8px) solid var(--success);min-width:0}
 .row.fresh{animation:freshIn .45s ease-out}
 @keyframes freshIn{from{background:rgba(0,200,83,.35);transform:scale(.98)}to{background:rgba(255,255,255,.09);transform:scale(1)}}
-.token{font-size:clamp(34px,11vh,150px);line-height:1;font-weight:800;letter-spacing:-2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.token{font-size:clamp(24px,6.5vh,64px);line-height:1.05;font-weight:800;letter-spacing:-1px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .counter{text-align:right;min-width:0}
-.counter b{display:block;font-size:clamp(22px,5.4vh,72px);line-height:1.05;font-weight:800;white-space:nowrap}
-.counter span{display:block;font-size:clamp(12px,2.2vh,28px);font-weight:600;color:rgba(255,255,255,.78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.list[data-count="1"] .token{font-size:clamp(64px,20vh,250px);letter-spacing:-4px}
-.list[data-count="1"] .counter b{font-size:clamp(34px,9vh,112px)}
-.list[data-count="2"] .token{font-size:clamp(48px,15vh,180px)}
-.list[data-count="3"] .token{font-size:clamp(40px,12vh,150px)}
+.counter b{display:block;font-size:clamp(18px,4vh,46px);line-height:1.1;font-weight:800;white-space:nowrap}
+.counter span{display:block;font-size:clamp(11px,1.7vh,20px);font-weight:600;color:rgba(255,255,255,.78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list[data-count="1"] .token{font-size:clamp(42px,11vh,110px);letter-spacing:-2px}
+.list[data-count="1"] .counter b{font-size:clamp(26px,6vh,68px)}
+.list[data-count="2"] .token{font-size:clamp(34px,8.5vh,84px)}
+.list[data-count="3"] .token{font-size:clamp(28px,7vh,68px)}
 .list[data-count="1"]{gap:0}
-.board-foot{display:flex;align-items:center;justify-content:space-between;gap:1vw;padding-top:1.4vh;border-top:1px solid rgba(255,255,255,.16);font-size:clamp(13px,2.2vh,28px);font-weight:600;color:rgba(255,255,255,.85)}
-.board-foot b{font-size:clamp(18px,3.2vh,44px);font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
+.board-foot{display:flex;align-items:center;justify-content:space-between;gap:1vw;padding-top:1.2vh;border-top:1px solid rgba(255,255,255,.16);font-size:clamp(12px,1.9vh,22px);font-weight:600;color:rgba(255,255,255,.85)}
+.board-foot b{font-size:clamp(16px,2.5vh,32px);font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
 .err{position:fixed;top:0;left:0;right:0;z-index:10;padding:8px 14px;background:var(--danger);color:#fff;font-weight:700;text-align:center;display:none}
 .err.show{display:block}
 @media (max-aspect-ratio:1/1){
@@ -100,13 +100,17 @@ html,body{height:100%;margin:0;overflow:hidden;background:#0B1E46;font-family:va
 
   // ---------- sound ----------
   var audioCtx = null;
+  var soundReady = false;
+  var audioEl = new Audio();
+  audioEl.preload = 'auto';
+  var ttsCache = {};
+  var ttsPlaying = null;
   function ensureAudio() {
     if (!audioCtx) {
       var AC = window.AudioContext || window.webkitAudioContext;
       if (AC) audioCtx = new AC();
     }
     if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(function(){});
-    if (audioCtx && audioCtx.state === 'running') soundBtn.classList.add('ready');
     return audioCtx;
   }
   function beep(freq, start, dur) {
@@ -121,35 +125,76 @@ html,body{height:100%;margin:0;overflow:hidden;background:#0B1E46;font-family:va
     osc.connect(gain); gain.connect(audioCtx.destination);
     osc.start(start); osc.stop(start + dur + 0.02);
   }
-  function speak(t) {
+  var VOICE_LOCALE = { en: 'en-GB', ko: 'ko-KR', zh: 'zh-CN', ru: 'ru-RU' };
+  function announceText(t, lang) {
+    if (lang === 'ko') return t.label + ' 호출되었습니다. 다음의 카운터로 와주세요. 카운터 ' + t.counter + '.';
+    if (lang === 'zh') return t.label + ' 号已呼叫。请前往 ' + t.counter + ' 号柜台。';
+    if (lang === 'ru') return 'Талон ' + t.label + ' вызван. Пожалуйста, подойдите к окну ' + t.counter + '.';
+    return 'Ticket ' + t.label + ' has been called. Please proceed to counter ' + t.counter + '.';
+  }
+  function fallbackSpeak(t, lang) {
     if (!('speechSynthesis' in window)) return;
     try {
       window.speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance('Ticket ' + t.label + '. Counter ' + t.counter + '.');
-      u.lang = 'en-GB';
+      var u = new SpeechSynthesisUtterance(announceText(t, lang));
+      u.lang = VOICE_LOCALE[lang] || 'en-GB';
       u.rate = 0.95;
       window.speechSynthesis.speak(u);
     } catch (e) {}
   }
+  function playTtsUrl(url, t, lang) {
+    try {
+      ttsPlaying = audioEl;
+      audioEl.pause();
+      audioEl.src = url;
+      var p = audioEl.play();
+      if (p && p.catch) p.catch(function(){ fallbackSpeak(t, lang); });
+    } catch (e) { fallbackSpeak(t, lang); }
+  }
+  function playTts(t) {
+    var lang = t.lang || 'en';
+    var key = lang + '|' + t.label + '|' + t.counter;
+    if (ttsCache[key]) { playTtsUrl(ttsCache[key], t, lang); return; }
+    fetch(BASE + '/api/display-tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ label: t.label, counter: t.counter, lang: lang })
+    }).then(function(r){
+      if (!r.ok) throw new Error('tts');
+      return r.blob();
+    }).then(function(b){
+      var url = URL.createObjectURL(b);
+      ttsCache[key] = url;
+      var keys = Object.keys(ttsCache);
+      if (keys.length > 100) { try { URL.revokeObjectURL(ttsCache[keys[0]]); } catch (e) {} delete ttsCache[keys[0]]; }
+      playTtsUrl(url, t, lang);
+    }).catch(function(){ fallbackSpeak(t, lang); });
+  }
   function announce(t) {
     var ctx = ensureAudio();
-    if (ctx && ctx.state === 'running') {
-      var t0 = ctx.currentTime + 0.02;
-      beep(880, t0, 0.20);
-      beep(1175, t0 + 0.24, 0.28);
-      speak(t);
+    if (soundReady) {
+      if (ctx && ctx.state === 'running') {
+        var t0 = ctx.currentTime + 0.02;
+        beep(880, t0, 0.20);
+        beep(1175, t0 + 0.24, 0.28);
+      }
+      playTts(t);
     } else {
       soundBtn.classList.add('pulse');
     }
   }
   function unlockSound() {
     var ctx = ensureAudio();
-    if (ctx && ctx.state === 'running') {
+    if (!ctx) { soundReady = true; soundBtn.classList.remove('pulse'); soundBtn.classList.add('ready'); return; }
+    var done = function(){
+      if (ctx.state !== 'running') return;
+      soundReady = true;
       var t0 = ctx.currentTime + 0.02;
       beep(880, t0, 0.15);
       soundBtn.classList.remove('pulse');
       soundBtn.classList.add('ready');
-    }
+    };
+    if (ctx.state === 'running') done(); else ctx.resume().then(done).catch(function(){});
   }
   soundBtn.addEventListener('click', function(e){ e.stopPropagation(); unlockSound(); });
   document.addEventListener('click', unlockSound);
