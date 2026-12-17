@@ -1957,7 +1957,7 @@ async fn h_display_tts(app: AxState<Shared>, conn: ConnectInfo<SocketAddr>, head
         return tts_mp3_response(bytes);
     }
     let file = tts_cache_file(&app.cfg.root, lang, label, counter);
-    if let Ok(bytes) = tokio::fs::read(&file).await {
+    if let Ok(bytes) = std::fs::read(&file) {
         if !bytes.is_empty() {
             let mut cache = tts_cache().lock().unwrap();
             if cache.len() >= 400 { cache.clear(); }
@@ -1974,8 +1974,8 @@ async fn h_display_tts(app: AxState<Shared>, conn: ConnectInfo<SocketAddr>, head
                 cache.insert(key, bytes.clone());
             }
             if let Some(dir) = file.parent() {
-                if tokio::fs::create_dir_all(dir).await.is_ok() {
-                    if let Err(e) = tokio::fs::write(&file, &bytes).await {
+                if std::fs::create_dir_all(dir).is_ok() {
+                    if let Err(e) = std::fs::write(&file, &bytes) {
                         eprintln!("[tts] could not save cache file: {e}");
                     }
                 }
