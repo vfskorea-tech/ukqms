@@ -80,7 +80,6 @@ html,body{height:100%;margin:0;overflow:hidden;background:#0B1E46;font-family:va
 <script>
 (function(){
   var BASE = '__BASE__';
-  var SHOW_MS = 30000;
   var frame = document.getElementById('vfsFrame');
   frame.src = BASE + '/display/vfs/iTokenDisplay/Tokendisplay/aindex?id=349&zid=487&sid=1';
 
@@ -264,10 +263,9 @@ html,body{height:100%;margin:0;overflow:hidden;background:#0B1E46;font-family:va
   function nowServer(){ return Date.now() + serverOffset; }
 
   function render() {
-    var now = nowServer();
+    // Show recent called tickets until the counter finishes them.
     var visible = tickets.filter(function(t){
-      var ts = Number(t.calledAt) || 0;
-      return ts > 0 && now - ts < SHOW_MS;
+      return (Number(t.calledAt) || 0) > 0;
     });
     waitingEl.textContent = waiting;
     if (!visible.length) {
@@ -278,6 +276,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#0B1E46;font-family:va
     }
     boardEl.classList.remove('hidden');
     visible.sort(function(a, b){ return (b.calledAt || 0) - (a.calledAt || 0); });
+    visible = visible.slice(0, 3);
     var latestLang = normLang(visible[0].lang);
     if (latestLang !== uiLang) applyUiLang(latestLang);
     list.setAttribute('data-count', String(visible.length));
@@ -319,7 +318,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#0B1E46;font-family:va
     render();
   }
 
-  // local timer for the 30 second expiry and countdown
+  // local timer for the clock and list refresh
   setInterval(render, 250);
 
   // ---------- realtime (Socket.IO push, no polling) ----------
