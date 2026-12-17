@@ -16,9 +16,12 @@ jobs:
       rust: ${{ steps.filter.outputs.rust }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: dorny/paths-filter@v3
         id: filter
         with:
+          base: ${{ github.ref }}
           filters: |
             rust:
               - 'Cargo.toml'
@@ -43,7 +46,7 @@ jobs:
 
   deploy:
     needs: [changes, build]
-    if: ${{ !cancelled() && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
     runs-on: ubuntu-latest
     steps:
       - if: needs.changes.outputs.rust == 'true'
@@ -61,22 +64,30 @@ jobs:
           target: /home/ubuntu/ukqms/
       - name: SSH into Oracle Server and Deploy
         uses: appleboy/ssh-action@v1.2.5
+        env:
+          RUST_CHANGED: ${{ needs.changes.outputs.rust }}
         with:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
+          envs: RUST_CHANGED
           script: |
             set -e
             export NVM_DIR="$HOME/.nvm"
             [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
             cd /home/ubuntu/ukqms
             git pull --ff-only origin main
-            chmod +x ./ukqms 2>/dev/null || true
-            test -x ./ukqms || { echo "ukqms binary missing (Rust build was skipped on a server without a previous binary). Push a Rust change to main once." >&2; exit 1; }
-            pm2 delete ukqms-service >/dev/null 2>&1 || true
-            PORT=3003 BASE_PATH=/ukqms pm2 start ./ukqms --name ukqms-service
-            pm2 delete ukqms-uat >/dev/null 2>&1 || true
-            pm2 save
-            sleep 3
-            pm2 logs ukqms-service --lines 20 --nostream || true
+            pm2 describe ukqms-service >/dev/null 2>&1 || RUST_CHANGED=true
+            if [ "$RUST_CHANGED" = "true" ]; then
+              chmod +x ./ukqms 2>/dev/null || true
+              test -x ./ukqms || { echo "ukqms binary missing (Rust build was skipped on a server without a previous binary). Push a Rust change to main once." >&2; exit 1; }
+              pm2 delete ukqms-service >/dev/null 2>&1 || true
+              PORT=3003 BASE_PATH=/ukqms pm2 start ./ukqms --name ukqms-service
+              pm2 delete ukqms-uat >/dev/null 2>&1 || true
+              pm2 save
+              sleep 3
+              pm2 logs ukqms-service --lines 20 --nostream || true
+            else
+              echo "No Rust changes: skipped binary copy and server restart (static files updated)."
+            fi
             echo "✅ Deployment Successful!"
