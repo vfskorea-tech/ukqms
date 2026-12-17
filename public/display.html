@@ -13,42 +13,43 @@
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;overflow:hidden;background:#0B1E46;font-family:var(--font);color:#fff}
-.stage{display:grid;grid-template-columns:1fr 1fr;width:100vw;height:100vh;height:100dvh}
+.stage{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);width:100vw;height:100vh;height:100dvh}
 .pane{min-width:0;min-height:0;position:relative}
 .vfs{background:#fff}
 .vfs iframe{display:block;width:100%;height:100%;border:0;background:#fff}
-.board{display:flex;flex-direction:column;gap:1.6vh;padding:2.4vh 2vw;background:linear-gradient(160deg,#0033A0 0%,#001A52 100%);overflow:hidden}
-.board-head{display:flex;align-items:center;justify-content:space-between;gap:1vw}
-.title{display:flex;align-items:center;gap:.6vw;font-size:clamp(16px,2.8vh,34px);font-weight:800;letter-spacing:-.3px}
-.logo{width:clamp(26px,4vh,48px);height:clamp(26px,4vh,48px);border-radius:12px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-size:clamp(13px,1.9vh,22px);font-weight:800}
-.head-right{display:flex;align-items:center;gap:.8vw}
-.live{display:flex;align-items:center;gap:.5vw;font-size:clamp(11px,1.6vh,19px);font-weight:600;color:rgba(255,255,255,.8);white-space:nowrap}
-.dot{width:clamp(8px,1.2vh,14px);height:clamp(8px,1.2vh,14px);border-radius:50%;background:var(--success);box-shadow:0 0 12px rgba(0,200,83,.8)}
+.board{display:flex;flex-direction:column;gap:1.2vh;padding:1.8vh 1vw;background:linear-gradient(160deg,#0033A0 0%,#001A52 100%);overflow:hidden}
+.board-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.6vh .6vw}
+.title{display:flex;align-items:center;gap:.5vw;font-size:clamp(13px,2.2vh,26px);font-weight:800;letter-spacing:-.3px;white-space:nowrap}
+.logo{width:clamp(22px,3.2vh,38px);height:clamp(22px,3.2vh,38px);border-radius:10px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-size:clamp(11px,1.6vh,18px);font-weight:800}
+.head-right{display:flex;align-items:center;gap:.6vw}
+.live{display:flex;align-items:center;gap:.4vw;font-size:clamp(10px,1.4vh,16px);font-weight:600;color:rgba(255,255,255,.8);white-space:nowrap}
+.dot{width:clamp(7px,1vh,12px);height:clamp(7px,1vh,12px);border-radius:50%;background:var(--success);box-shadow:0 0 12px rgba(0,200,83,.8)}
 .live.off .dot{background:var(--danger);box-shadow:none}
-.sound-btn{display:inline-flex;align-items:center;gap:6px;padding:.5vh .9vw;border:1px solid rgba(255,255,255,.35);border-radius:99px;background:rgba(255,255,255,.12);color:#fff;font:700 clamp(11px,1.6vh,18px) var(--font);cursor:pointer;white-space:nowrap}
+.sound-btn{display:inline-flex;align-items:center;gap:4px;padding:.4vh .7vw;border:1px solid rgba(255,255,255,.35);border-radius:99px;background:rgba(255,255,255,.12);color:#fff;font:700 clamp(10px,1.4vh,16px) var(--font);cursor:pointer;white-space:nowrap}
 .sound-btn.ready{display:none}
 .sound-btn.pulse{animation:pulseBtn 1s ease-in-out infinite;background:var(--success);border-color:var(--success)}
 @keyframes pulseBtn{50%{transform:scale(1.06)}}
-.list{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:1.2vh;overflow:hidden}
-.empty{text-align:center;font-size:clamp(16px,2.6vh,32px);font-weight:700;color:rgba(255,255,255,.55);line-height:1.4}
-.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:1vw;padding:1.1vh 1.2vw;border-radius:14px;background:rgba(255,255,255,.09);border-left:clamp(4px,.7vh,8px) solid var(--success);min-width:0}
+.list{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:1vh;overflow:hidden}
+.empty{text-align:center;font-size:clamp(14px,2.2vh,26px);font-weight:700;color:rgba(255,255,255,.55);line-height:1.4;padding:0 .6vw}
+.row{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3vh;padding:1.2vh .8vw;border-radius:14px;background:rgba(255,255,255,.09);border-left:clamp(4px,.7vh,8px) solid var(--success);min-width:0;text-align:center}
 .row.fresh{animation:freshIn .45s ease-out}
 @keyframes freshIn{from{background:rgba(0,200,83,.35);transform:scale(.98)}to{background:rgba(255,255,255,.09);transform:scale(1)}}
-.token{font-size:clamp(24px,6.5vh,64px);line-height:1.05;font-weight:800;letter-spacing:-1px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.counter{text-align:right;min-width:0}
-.counter b{display:block;font-size:clamp(18px,4vh,46px);line-height:1.1;font-weight:800;white-space:nowrap}
-.counter span{display:block;font-size:clamp(11px,1.7vh,20px);font-weight:600;color:rgba(255,255,255,.78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.list[data-count="1"] .token{font-size:clamp(42px,11vh,110px);letter-spacing:-2px}
-.list[data-count="1"] .counter b{font-size:clamp(26px,6vh,68px)}
-.list[data-count="2"] .token{font-size:clamp(34px,8.5vh,84px)}
-.list[data-count="3"] .token{font-size:clamp(28px,7vh,68px)}
-.list[data-count="1"]{gap:0}
-.board-foot{display:flex;align-items:center;justify-content:space-between;gap:1vw;padding-top:1.2vh;border-top:1px solid rgba(255,255,255,.16);font-size:clamp(12px,1.9vh,22px);font-weight:600;color:rgba(255,255,255,.85)}
-.board-foot b{font-size:clamp(16px,2.5vh,32px);font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
+.token{font-size:clamp(22px,5.2vh,56px);line-height:1.05;font-weight:800;letter-spacing:-1px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.counter{min-width:0;max-width:100%;text-align:center}
+.counter b{display:block;font-size:clamp(14px,2.8vh,34px);line-height:1.1;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list[data-count="1"]{gap:1vh}
+.list[data-count="1"] .token{font-size:clamp(34px,8.5vh,88px);letter-spacing:-2px}
+.list[data-count="1"] .counter b{font-size:clamp(18px,4.2vh,46px)}
+.list[data-count="2"] .token{font-size:clamp(26px,6.8vh,68px)}
+.list[data-count="3"] .token{font-size:clamp(22px,5.4vh,52px)}
+.board-foot{display:flex;align-items:center;justify-content:space-between;gap:.6vw;padding-top:1vh;border-top:1px solid rgba(255,255,255,.16);font-size:clamp(10px,1.5vh,17px);font-weight:600;color:rgba(255,255,255,.85);white-space:nowrap}
+.board-foot b{font-size:clamp(13px,2vh,24px);font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
 .err{position:fixed;top:0;left:0;right:0;z-index:10;padding:8px 14px;background:var(--danger);color:#fff;font-weight:700;text-align:center;display:none}
 .err.show{display:block}
 @media (max-aspect-ratio:1/1){
-  .stage{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
+  .stage{grid-template-columns:1fr;grid-template-rows:minmax(0,3fr) minmax(0,1fr)}
+  .row{flex-direction:row;justify-content:space-between;padding:1vh 2vw}
+  .counter{text-align:right}
 }
 </style>
 </head>
@@ -60,14 +61,14 @@ html,body{height:100%;margin:0;overflow:hidden;background:#0B1E46;font-family:va
   </section>
   <section class="pane board" aria-label="UKQMS called numbers">
     <div class="board-head">
-      <div class="title"><span class="logo">Q</span><span>Now Serving</span></div>
+      <div class="title"><span class="logo">Q</span><span id="titleText">Now Serving</span></div>
       <div class="head-right">
         <button type="button" class="sound-btn pulse" id="soundBtn">🔊 Enable sound</button>
         <div class="live" id="live"><span class="dot"></span><span id="liveText">Live</span></div>
       </div>
     </div>
     <div class="list" id="list" data-count="0">
-      <div class="empty">No tickets being called right now</div>
+      <div class="empty" id="emptyText">No tickets being called right now</div>
     </div>
     <div class="board-foot">
       <span>Waiting: <b id="waiting">0</b></span>
@@ -87,9 +88,50 @@ html,body{height:100%;margin:0;overflow:hidden;background:#0B1E46;font-family:va
   var waitingEl = document.getElementById('waiting');
   var liveEl = document.getElementById('live');
   var liveText = document.getElementById('liveText');
+  var titleText = document.getElementById('titleText');
+  var emptyText = document.getElementById('emptyText');
   var errEl = document.getElementById('err');
   var clockEl = document.getElementById('clock');
   var soundBtn = document.getElementById('soundBtn');
+
+  // Board text follows the language selected by the visitor who was called.
+  var MSG = {
+    en: { title: 'Now Serving', empty: 'No tickets being called right now', waiting: 'Waiting:', sound: '🔊 Enable sound', live: 'Live', offline: 'Offline' },
+    ko: { title: '호출 현황', empty: '현재 호출 중인 번호가 없습니다', waiting: '대기:', sound: '🔊 소리 켜기', live: '실시간', offline: '오프라인' },
+    zh: { title: '叫号中', empty: '目前没有正在呼叫的号码', waiting: '等待:', sound: '🔊 开启声音', live: '实时', offline: '离线' },
+    ru: { title: 'Вызов номера', empty: 'Сейчас нет вызванных номеров', waiting: 'Ожидают:', sound: '🔊 Включить звук', live: 'Онлайн', offline: 'Офлайн' },
+  };
+  function msg(lang, key) {
+    return (MSG[lang] && MSG[lang][key]) || MSG.en[key];
+  }
+  function normLang(lang) {
+    return (lang === 'ko' || lang === 'zh' || lang === 'ru') ? lang : 'en';
+  }
+  function hasNamedCounter(t) {
+    return !!(t.counterName && !/^Counter \d+$/.test(t.counterName));
+  }
+  function counterTarget(lang, t) {
+    if (hasNamedCounter(t)) return t.counterName;
+    if (lang === 'ko') return '카운터 ' + t.counter;
+    if (lang === 'zh') return t.counter + ' 号柜台';
+    if (lang === 'ru') return 'окну ' + t.counter;
+    return 'counter ' + t.counter;
+  }
+  function counterDisplay(lang, t) {
+    if (hasNamedCounter(t)) return t.counterName;
+    if (lang === 'ko') return '카운터 ' + t.counter;
+    if (lang === 'zh') return t.counter + ' 号柜台';
+    if (lang === 'ru') return 'Окно ' + t.counter;
+    return 'Counter ' + t.counter;
+  }
+  var uiLang = 'en';
+  function applyUiLang(lang) {
+    uiLang = normLang(lang);
+    titleText.textContent = msg(uiLang, 'title');
+    waitingEl.parentNode.firstChild.textContent = msg(uiLang, 'waiting') + ' ';
+    soundBtn.textContent = msg(uiLang, 'sound');
+    liveText.textContent = msg(uiLang, liveEl.classList.contains('off') ? 'offline' : 'live');
+  }
 
   var tickets = [];          // latest tickets from server (id, label, counter, counterName, calledAt)
   var freshIds = {};         // ids that should animate in once
@@ -127,10 +169,14 @@ html,body{height:100%;margin:0;overflow:hidden;background:#0B1E46;font-family:va
   }
   var VOICE_LOCALE = { en: 'en-GB', ko: 'ko-KR', zh: 'zh-CN', ru: 'ru-RU' };
   function announceText(t, lang) {
-    if (lang === 'ko') return t.label + ' 호출되었습니다. 다음의 카운터로 와주세요. 카운터 ' + t.counter + '.';
-    if (lang === 'zh') return t.label + ' 号已呼叫。请前往 ' + t.counter + ' 号柜台。';
-    if (lang === 'ru') return 'Талон ' + t.label + ' вызван. Пожалуйста, подойдите к окну ' + t.counter + '.';
-    return 'Ticket ' + t.label + ' has been called. Please proceed to counter ' + t.counter + '.';
+    lang = normLang(lang);
+    if (lang === 'ko') return t.label + ' 호출되었습니다. 다음의 카운터로 와주세요. ' + counterTarget(lang, t) + '.';
+    if (lang === 'zh') return t.label + ' 号已呼叫。请前往 ' + counterTarget(lang, t) + '。';
+    if (lang === 'ru') {
+      if (hasNamedCounter(t)) return 'Талон ' + t.label + ' вызван. Пожалуйста, подойдите к стойке ' + t.counterName + '.';
+      return 'Талон ' + t.label + ' вызван. Пожалуйста, подойдите к окну ' + t.counter + '.';
+    }
+    return 'Ticket ' + t.label + ' has been called. Please proceed to ' + counterTarget(lang, t) + '.';
   }
   function fallbackSpeak(t, lang) {
     if (!('speechSynthesis' in window)) return;
@@ -225,20 +271,22 @@ html,body{height:100%;margin:0;overflow:hidden;background:#0B1E46;font-family:va
     waitingEl.textContent = waiting;
     if (!visible.length) {
       list.setAttribute('data-count', '0');
-      list.innerHTML = '<div class="empty">No tickets being called right now</div>';
+      list.innerHTML = '<div class="empty">' + esc(msg(uiLang, 'empty')) + '</div>';
       freshIds = {};
       return;
     }
     visible.sort(function(a, b){ return (b.calledAt || 0) - (a.calledAt || 0); });
+    var latestLang = normLang(visible[0].lang);
+    if (latestLang !== uiLang) applyUiLang(latestLang);
     list.setAttribute('data-count', String(visible.length));
     var html = '';
     for (var i = 0; i < visible.length; i++) {
       var t = visible[i];
-      var name = t.counterName && t.counterName !== ('Counter ' + t.counter) ? esc(t.counterName) : '';
+      var rowLang = normLang(t.lang);
       var fresh = !!freshIds[t.id];
       html += '<div class="row' + (fresh ? ' fresh' : '') + '">' +
         '<div class="token">' + esc(t.label) + '</div>' +
-        '<div class="counter"><b>Counter ' + esc(t.counter) + '</b>' + (name ? '<span>' + name + '</span>' : '') + '</div>' +
+        '<div class="counter"><b>' + esc(counterDisplay(rowLang, t)) + '</b></div>' +
         '</div>';
     }
     list.innerHTML = html;
@@ -276,14 +324,14 @@ html,body{height:100%;margin:0;overflow:hidden;background:#0B1E46;font-family:va
   var socket = io({ path: (BASE || '') + '/socket.io' });
   socket.on('connect', function(){
     liveEl.classList.remove('off');
-    liveText.textContent = 'Live';
+    liveText.textContent = msg(uiLang, 'live');
     errEl.classList.remove('show');
     socket.emit('display-subscribe');
   });
   socket.on('display-state', applyState);
   socket.on('disconnect', function(){
     liveEl.classList.add('off');
-    liveText.textContent = 'Offline';
+    liveText.textContent = msg(uiLang, 'offline');
     errEl.classList.add('show');
   });
 })();

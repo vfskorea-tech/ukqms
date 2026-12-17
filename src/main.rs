@@ -1887,11 +1887,24 @@ fn tts_voice(lang: &str) -> &'static str {
     }
 }
 fn announce_text(lang: &str, label: &str, counter: i64) -> String {
+    let name = counter_name(counter);
     match norm_lang(lang) {
-        "ko" => format!("{label} 호출되었습니다. 다음의 카운터로 와주세요. 카운터 {counter}."),
-        "zh" => format!("{label} 号已呼叫。请前往 {counter} 号柜台。"),
-        "ru" => format!("Талон {label} вызван. Пожалуйста, подойдите к окну {counter}."),
-        _ => format!("Ticket {label} has been called. Please proceed to counter {counter}."),
+        "ko" => {
+            let target = name.map(|s| s.to_string()).unwrap_or_else(|| format!("카운터 {counter}"));
+            format!("{label} 호출되었습니다. 다음의 카운터로 와주세요. {target}.")
+        }
+        "zh" => {
+            let target = name.map(|s| s.to_string()).unwrap_or_else(|| format!("{counter} 号柜台"));
+            format!("{label} 号已呼叫。请前往 {target}。")
+        }
+        "ru" => match name {
+            Some(n) => format!("Талон {label} вызван. Пожалуйста, подойдите к стойке {n}."),
+            None => format!("Талон {label} вызван. Пожалуйста, подойдите к окну {counter}."),
+        },
+        _ => {
+            let target = name.map(|s| s.to_string()).unwrap_or_else(|| format!("counter {counter}"));
+            format!("Ticket {label} has been called. Please proceed to {target}.")
+        }
     }
 }
 async fn edge_tts(text: &str, voice: &str) -> Result<Vec<u8>, String> {
