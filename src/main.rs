@@ -1931,6 +1931,16 @@ fn tts_cache() -> &'static Mutex<HashMap<String, Vec<u8>>> {
     static CACHE: OnceLock<Mutex<HashMap<String, Vec<u8>>>> = OnceLock::new();
     CACHE.get_or_init(|| Mutex::new(HashMap::new()))
 }
+fn tts_cache_file(root: &Path, lang: &str, label: &str, counter: i64) -> PathBuf {
+    let safe: String = label.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).collect();
+    root.join("tts-cache").join(format!("{lang}-{counter}-{safe}.mp3"))
+}
+fn tts_mp3_response(bytes: Vec<u8>) -> Response {
+    let mut res = Response::new(Body::from(bytes));
+    res.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("audio/mpeg"));
+    res.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=86400"));
+    res
+}
 async fn h_display_tts(app: AxState<Shared>, conn: ConnectInfo<SocketAddr>, headers: HeaderMap, Json(body): Json<Value>) -> Response {
     let ip = req_ip(&app, &headers, conn);
     if !app.tts_limiter.hit(&ip) {
@@ -1944,23 +1954,33 @@ async fn h_display_tts(app: AxState<Shared>, conn: ConnectInfo<SocketAddr>, head
     }
     let key = format!("{lang}|{label}|{counter}");
     if let Some(bytes) = tts_cache().lock().unwrap().get(&key).cloned() {
-        let mut res = Response::new(Body::from(bytes));
-        res.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("audio/mpeg"));
-        res.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("private, max-age=3600"));
-        return res;
+        return tts_mp3_response(bytes);
+    }
+    let file = tts_cache_file(&app.cfg.root, lang, label, counter);
+    if let Ok(bytes) = tokio::fs::read(&file).await {
+        if !bytes.is_empty() {
+            let mut cache = tts_cache().lock().unwrap();
+            if cache.len() >= 400 { cache.clear(); }
+            cache.insert(key, bytes.clone());
+            return tts_mp3_response(bytes);
+        }
     }
     let text = announce_text(lang, label, counter);
     match edge_tts(&text, tts_voice(lang)).await {
         Ok(bytes) => {
             {
                 let mut cache = tts_cache().lock().unwrap();
-                if cache.len() >= 200 { cache.clear(); }
+                if cache.len() >= 400 { cache.clear(); }
                 cache.insert(key, bytes.clone());
             }
-            let mut res = Response::new(Body::from(bytes));
-            res.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("audio/mpeg"));
-            res.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("private, max-age=3600"));
-            res
+            if let Some(dir) = file.parent() {
+                if tokio::fs::create_dir_all(dir).await.is_ok() {
+                    if let Err(e) = tokio::fs::write(&file, &bytes).await {
+                        eprintln!("[tts] could not save cache file: {e}");
+                    }
+                }
+            }
+            tts_mp3_response(bytes)
         }
         Err(e) => {
             eprintln!("[tts] {e}");

@@ -130,6 +130,7 @@ vite.config.ts.timestamp-*
 state.json
 history.json
 push-subs.json
+tts-cache/
 
 # Rust backend
 target/
