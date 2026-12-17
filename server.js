@@ -422,7 +422,7 @@ app.disable('x-powered-by');
 if (TRUST_PROXY) app.set('trust proxy', 1);
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('X-Frame-Options', 'DENY');
+  if (!req.path.startsWith((BASE || '') + '/display/vfs')) res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'no-referrer');
   next();
 });
@@ -603,6 +603,51 @@ router.post('/api/reports/tickets.csv', express.json({ limit: '2kb' }), async (r
   return res.send(`\uFEFF${csv}`);
 });
 router.get('/staff', sendPage('staff.html'));
+router.get('/display', sendPage('display.html'));
+router.get('/api/display-state', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json(displayPayload());
+});
+const VFS_ORIGIN = 'https://iqms.vfsglobal.com';
+function readSmallBody(req) {
+  return new Promise((resolve, reject) => {
+    let data = '';
+    req.on('data', (chunk) => { data += chunk; if (data.length > 10000) req.destroy(); });
+    req.on('end', () => resolve(data));
+    req.on('error', reject);
+  });
+}
+async function vfsProxy(req, res) {
+  const rel = req.url.slice('/display/vfs'.length);
+  if (!rel.startsWith('/iTokenDisplay/')) return res.status(404).type('text/plain').send('Not found');
+  const headers = {};
+  if (req.headers['content-type']) headers['content-type'] = req.headers['content-type'];
+  headers.accept = req.headers.accept || '*/*';
+  headers['user-agent'] = 'ukqms-display-proxy';
+  try {
+    const body = req.method === 'POST' ? await readSmallBody(req) : undefined;
+    const upstream = await fetch(VFS_ORIGIN + rel, {
+      method: req.method === 'POST' ? 'POST' : 'GET', headers, body,
+      signal: AbortSignal.timeout(15000),
+    });
+    const ct = upstream.headers.get('content-type') || '';
+    const isText = /text\/(html|css|plain)|javascript|application\/json|xml/.test(ct);
+    let payload = Buffer.from(await upstream.arrayBuffer());
+    if (isText) {
+      const prefix = (BASE || '') + '/display/vfs';
+      payload = Buffer.from(payload.toString('utf8').split('/iTokenDisplay/').join(prefix + '/iTokenDisplay/'), 'utf8');
+    }
+    res.status(upstream.status);
+    res.setHeader('Content-Type', ct || 'application/octet-stream');
+    res.setHeader('Cache-Control', 'no-store');
+    res.send(payload);
+  } catch (e) {
+    res.status(502).type('text/plain').send('VFS display unavailable');
+  }
+}
+router.get('/display/vfs', vfsProxy);
+router.get('/display/vfs/*', vfsProxy);
+router.post('/display/vfs/*', vfsProxy);
 router.get('/q/:token', (req, res) => {
   if (!TOKEN_RE.test(req.params.token)) return res.status(404).type('text/plain').send('Not found');
   return sendPage('index.html')(req, res);
@@ -711,9 +756,24 @@ function adminPayload(ctx, silent) {
     counters: state.counters, counterNames: COUNTER_NAMES, entry: state.entryToken, now: ctx.now, silent: !!silent,
   };
 }
+function displayPayload() {
+  const now = Date.now();
+  const waiting = state.visitors.filter((v) => v.status === 'WAITING').length;
+  const tickets = state.visitors
+    .filter((v) => v.status === 'CALLED' && v.assignedCounter != null)
+    .sort((a, b) => (b.calledAt || 0) - (a.calledAt || 0))
+    .slice(0, 12)
+    .map((v) => ({
+      id: v.id, label: labelOf(v), country: v.country, number: v.number,
+      counter: v.assignedCounter, counterName: COUNTER_NAMES[v.assignedCounter] || ('Counter ' + v.assignedCounter),
+      calledAt: v.calledAt,
+    }));
+  return { now, waiting, tickets };
+}
 function broadcast(silent = false) {
   const ctx = buildCtx();
   io.to('admins').emit('sync-state', adminPayload(ctx, silent));
+  io.to('displays').emit('display-state', displayPayload());
   for (const s of io.sockets.sockets.values()) {
     const tk = s.data.token;
     if (!tk) continue;
@@ -849,6 +909,10 @@ function on(socket, ev, fn) {
   });
 }
 io.on('connection', (socket) => {
+  socket.on('display-subscribe', () => {
+    socket.join('displays');
+    socket.emit('display-state', displayPayload());
+  });
   socket.data.ip = clientIp(socket);
   socket.data.token = null;
   socket.data.counter = null;

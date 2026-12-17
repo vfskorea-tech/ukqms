@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0033A0">
+<title>Queue Display</title>
+<style>
+:root{
+  --primary:#0033A0;--primary-dark:#001A52;--success:#00C853;--danger:#FF5252;
+  --font:-apple-system,BlinkMacSystemFont,"Inter","Pretendard","Noto Sans KR","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:#0B1E46;font-family:var(--font);color:#fff}
+.stage{display:grid;grid-template-columns:1fr 1fr;width:100vw;height:100vh;height:100dvh}
+.pane{min-width:0;min-height:0;position:relative}
+.vfs{background:#fff}
+.vfs iframe{display:block;width:100%;height:100%;border:0;background:#fff}
+.board{display:flex;flex-direction:column;gap:2vh;padding:3vh 2.5vw;background:linear-gradient(160deg,#0033A0 0%,#001A52 100%);overflow:hidden}
+.board-head{display:flex;align-items:center;justify-content:space-between;gap:1vw}
+.title{display:flex;align-items:center;gap:.7vw;font-size:clamp(18px,3.4vh,44px);font-weight:800;letter-spacing:-.5px}
+.logo{width:clamp(30px,4.8vh,60px);height:clamp(30px,4.8vh,60px);border-radius:14px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-size:clamp(14px,2.2vh,28px);font-weight:800}
+.head-right{display:flex;align-items:center;gap:.8vw}
+.live{display:flex;align-items:center;gap:.5vw;font-size:clamp(12px,2vh,24px);font-weight:600;color:rgba(255,255,255,.8);white-space:nowrap}
+.dot{width:clamp(9px,1.4vh,18px);height:clamp(9px,1.4vh,18px);border-radius:50%;background:var(--success);box-shadow:0 0 12px rgba(0,200,83,.8)}
+.live.off .dot{background:var(--danger);box-shadow:none}
+.sound-btn{display:inline-flex;align-items:center;gap:6px;padding:.6vh 1vw;border:1px solid rgba(255,255,255,.35);border-radius:99px;background:rgba(255,255,255,.12);color:#fff;font:700 clamp(12px,1.9vh,22px) var(--font);cursor:pointer;white-space:nowrap}
+.sound-btn.ready{display:none}
+.sound-btn.pulse{animation:pulseBtn 1s ease-in-out infinite;background:var(--success);border-color:var(--success)}
+@keyframes pulseBtn{50%{transform:scale(1.06)}}
+.list{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:1.6vh;overflow:hidden}
+.empty{text-align:center;font-size:clamp(18px,3.6vh,48px);font-weight:700;color:rgba(255,255,255,.55);line-height:1.4}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:1.2vw;padding:1.5vh 1.6vw;border-radius:18px;background:rgba(255,255,255,.09);border-left:clamp(5px,1vh,12px) solid var(--success);min-width:0}
+.row.fresh{animation:freshIn .45s ease-out}
+@keyframes freshIn{from{background:rgba(0,200,83,.35);transform:scale(.98)}to{background:rgba(255,255,255,.09);transform:scale(1)}}
+.token{font-size:clamp(34px,11vh,150px);line-height:1;font-weight:800;letter-spacing:-2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.counter{text-align:right;min-width:0}
+.counter b{display:block;font-size:clamp(22px,5.4vh,72px);line-height:1.05;font-weight:800;white-space:nowrap}
+.counter span{display:block;font-size:clamp(12px,2.2vh,28px);font-weight:600;color:rgba(255,255,255,.78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list[data-count="1"] .token{font-size:clamp(64px,20vh,250px);letter-spacing:-4px}
+.list[data-count="1"] .counter b{font-size:clamp(34px,9vh,112px)}
+.list[data-count="2"] .token{font-size:clamp(48px,15vh,180px)}
+.list[data-count="3"] .token{font-size:clamp(40px,12vh,150px)}
+.list[data-count="1"]{gap:0}
+.board-foot{display:flex;align-items:center;justify-content:space-between;gap:1vw;padding-top:1.4vh;border-top:1px solid rgba(255,255,255,.16);font-size:clamp(13px,2.2vh,28px);font-weight:600;color:rgba(255,255,255,.85)}
+.board-foot b{font-size:clamp(18px,3.2vh,44px);font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
+.err{position:fixed;top:0;left:0;right:0;z-index:10;padding:8px 14px;background:var(--danger);color:#fff;font-weight:700;text-align:center;display:none}
+.err.show{display:block}
+@media (max-aspect-ratio:1/1){
+  .stage{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div id="err" class="err">Queue server connection lost. Reconnecting…</div>
+<div class="stage">
+  <section class="pane vfs" aria-label="VFS token display">
+    <iframe id="vfsFrame" title="VFS Token Display" allow="autoplay"></iframe>
+  </section>
+  <section class="pane board" aria-label="UKQMS called numbers">
+    <div class="board-head">
+      <div class="title"><span class="logo">Q</span><span>Now Serving</span></div>
+      <div class="head-right">
+        <button type="button" class="sound-btn pulse" id="soundBtn">🔊 Enable sound</button>
+        <div class="live" id="live"><span class="dot"></span><span id="liveText">Live</span></div>
+      </div>
+    </div>
+    <div class="list" id="list" data-count="0">
+      <div class="empty">No tickets being called right now</div>
+    </div>
+    <div class="board-foot">
+      <span>Waiting: <b id="waiting">0</b></span>
+      <span id="clock"></span>
+    </div>
+  </section>
+</div>
+<script src="__API_BASE__/socket.io/socket.io.js"></script>
+<script>
+(function(){
+  var BASE = '__BASE__';
+  var SHOW_MS = 30000;
+  var frame = document.getElementById('vfsFrame');
+  frame.src = BASE + '/display/vfs/iTokenDisplay/Tokendisplay/aindex?id=349&zid=487&sid=1';
+
+  var list = document.getElementById('list');
+  var waitingEl = document.getElementById('waiting');
+  var liveEl = document.getElementById('live');
+  var liveText = document.getElementById('liveText');
+  var errEl = document.getElementById('err');
+  var clockEl = document.getElementById('clock');
+  var soundBtn = document.getElementById('soundBtn');
+
+  var tickets = [];          // latest tickets from server (id, label, counter, counterName, calledAt)
+  var freshIds = {};         // ids that should animate in once
+  var seenKeys = {};         // "id:calledAt" already announced
+  var initialized = false;
+  var serverOffset = 0;      // serverNow - Date.now()
+  var waiting = 0;
+
+  // ---------- sound ----------
+  var audioCtx = null;
+  function ensureAudio() {
+    if (!audioCtx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(function(){});
+    if (audioCtx && audioCtx.state === 'running') soundBtn.classList.add('ready');
+    return audioCtx;
+  }
+  function beep(freq, start, dur) {
+    if (!audioCtx) return;
+    var osc = audioCtx.createOscillator();
+    var gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(0.4, start + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(start); osc.stop(start + dur + 0.02);
+  }
+  function speak(t) {
+    if (!('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance('Ticket ' + t.label + '. Counter ' + t.counter + '.');
+      u.lang = 'en-GB';
+      u.rate = 0.95;
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  function announce(t) {
+    var ctx = ensureAudio();
+    if (ctx && ctx.state === 'running') {
+      var t0 = ctx.currentTime + 0.02;
+      beep(880, t0, 0.20);
+      beep(1175, t0 + 0.24, 0.28);
+      speak(t);
+    } else {
+      soundBtn.classList.add('pulse');
+    }
+  }
+  function unlockSound() {
+    var ctx = ensureAudio();
+    if (ctx && ctx.state === 'running') {
+      var t0 = ctx.currentTime + 0.02;
+      beep(880, t0, 0.15);
+      soundBtn.classList.remove('pulse');
+      soundBtn.classList.add('ready');
+    }
+  }
+  soundBtn.addEventListener('click', function(e){ e.stopPropagation(); unlockSound(); });
+  document.addEventListener('click', unlockSound);
+  document.addEventListener('keydown', unlockSound);
+
+  // ---------- render ----------
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  function pad(n){ return String(n).padStart(2, '0'); }
+  function tickClock(){
+    var d = new Date();
+    clockEl.textContent = pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+  tickClock();
+  setInterval(tickClock, 1000);
+
+  function nowServer(){ return Date.now() + serverOffset; }
+
+  function render() {
+    var now = nowServer();
+    var visible = tickets.filter(function(t){
+      var ts = Number(t.calledAt) || 0;
+      return ts > 0 && now - ts < SHOW_MS;
+    });
+    waitingEl.textContent = waiting;
+    if (!visible.length) {
+      list.setAttribute('data-count', '0');
+      list.innerHTML = '<div class="empty">No tickets being called right now</div>';
+      freshIds = {};
+      return;
+    }
+    visible.sort(function(a, b){ return (b.calledAt || 0) - (a.calledAt || 0); });
+    list.setAttribute('data-count', String(visible.length));
+    var html = '';
+    for (var i = 0; i < visible.length; i++) {
+      var t = visible[i];
+      var name = t.counterName && t.counterName !== ('Counter ' + t.counter) ? esc(t.counterName) : '';
+      var fresh = !!freshIds[t.id];
+      html += '<div class="row' + (fresh ? ' fresh' : '') + '">' +
+        '<div class="token">' + esc(t.label) + '</div>' +
+        '<div class="counter"><b>Counter ' + esc(t.counter) + '</b>' + (name ? '<span>' + name + '</span>' : '') + '</div>' +
+        '</div>';
+    }
+    list.innerHTML = html;
+    freshIds = {};
+  }
+
+  // ---------- state from server ----------
+  function applyState(data) {
+    if (!data) return;
+    if (Number.isFinite(data.now)) serverOffset = data.now - Date.now();
+    waiting = Number.isFinite(data.waiting) ? data.waiting : 0;
+    tickets = Array.isArray(data.tickets) ? data.tickets : [];
+
+    var currentKeys = {};
+    for (var i = 0; i < tickets.length; i++) {
+      var t = tickets[i];
+      var key = t.id + ':' + t.calledAt;
+      currentKeys[key] = true;
+      if (initialized && !seenKeys[key]) {
+        freshIds[t.id] = true;
+        announce(t);
+      }
+      seenKeys[key] = true;
+    }
+    // forget keys of tickets that are gone, so a re-call of the same ticket can announce again
+    for (var k in seenKeys) { if (!currentKeys[k]) delete seenKeys[k]; }
+    initialized = true;
+    render();
+  }
+
+  // local timer for the 30 second expiry and countdown
+  setInterval(render, 250);
+
+  // ---------- realtime (Socket.IO push, no polling) ----------
+  var socket = io({ path: (BASE || '') + '/socket.io' });
+  socket.on('connect', function(){
+    liveEl.classList.remove('off');
+    liveText.textContent = 'Live';
+    errEl.classList.remove('show');
+    socket.emit('display-subscribe');
+  });
+  socket.on('display-state', applyState);
+  socket.on('disconnect', function(){
+    liveEl.classList.add('off');
+    liveText.textContent = 'Offline';
+    errEl.classList.add('show');
+  });
+})();
+</script>
+</body>
+</html>

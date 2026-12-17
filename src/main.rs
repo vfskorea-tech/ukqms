@@ -1113,8 +1113,9 @@ async fn ensure_today(app: &Shared) -> bool {
 async fn broadcast(app: &Shared, silent: bool) {
     let Some(io) = app.io() else { return };
     let now = now_ms();
-    let admin_p = { let inner = app.inner.lock().unwrap(); admin_payload(&inner, now, silent) };
+    let (admin_p, display_p) = { let inner = app.inner.lock().unwrap(); (admin_payload(&inner, now, silent), display_payload(&inner, now)) };
     let _ = io.to("admins").emit("sync-state", &admin_p).await;
+    let _ = io.to("displays").emit("display-state", &display_p).await;
     for s in io.sockets() {
         let conn = get_conn(app, &s);
         let Some(tok) = conn.token.lock().unwrap().clone() else { continue };
@@ -1768,6 +1769,7 @@ async fn on_connect(socket: SocketRef, app: SState<Shared>) {
     socket.on("admin-force-close", h_admin_force_close);
     socket.on("admin-undo-close", h_admin_undo_close);
     socket.on("subscribe-push", h_subscribe_push);
+    socket.on("display-subscribe", h_display_subscribe);
     socket.on_disconnect(h_disconnect);
 
 }
@@ -1797,11 +1799,99 @@ fn req_ip(app: &Shared, headers: &HeaderMap, conn: ConnectInfo<SocketAddr>) -> S
     conn.0.ip().to_string()
 }
 async fn security_headers(req: Request, next: Next) -> Response {
+    let path = req.uri().path().to_string();
+    let is_vfs_proxy = path.contains("/display/vfs/");
     let mut res = next.run(req).await;
     let h = res.headers_mut();
     h.insert("x-content-type-options", HeaderValue::from_static("nosniff"));
-    h.insert("x-frame-options", HeaderValue::from_static("DENY"));
+    if !is_vfs_proxy {
+        h.insert("x-frame-options", HeaderValue::from_static("DENY"));
+    }
     h.insert("referrer-policy", HeaderValue::from_static("no-referrer"));
+    res
+}
+
+// ---------- public display ----------
+const VFS_ORIGIN: &str = "https://iqms.vfsglobal.com";
+
+fn display_payload(inner: &Inner, now: i64) -> Value {
+    let waiting = inner.state.visitors.iter().filter(|v| v.status == "WAITING").count();
+    let mut called: Vec<&Visitor> = inner.state.visitors.iter()
+        .filter(|v| v.status == "CALLED" && v.assigned_counter.is_some())
+        .collect();
+    called.sort_by(|a, b| b.called_at.unwrap_or(0).cmp(&a.called_at.unwrap_or(0)));
+    let tickets: Vec<Value> = called.into_iter().take(12).map(|v| {
+        let c = v.assigned_counter.unwrap_or(0);
+        json!({
+            "id": v.id, "label": v.label(), "country": v.country, "number": v.number,
+            "counter": c,
+            "counterName": counter_name(c).map(|s| s.to_string()).unwrap_or_else(|| format!("Counter {c}")),
+            "calledAt": v.called_at,
+        })
+    }).collect();
+    json!({"now": now, "waiting": waiting, "tickets": tickets})
+}
+
+async fn h_display_state(app: AxState<Shared>) -> Response {
+    ensure_today(&app).await;
+    let payload = { let inner = app.inner.lock().unwrap(); display_payload(&inner, now_ms()) };
+    let mut res = (StatusCode::OK, Json(payload)).into_response();
+    res.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    res
+}
+
+async fn h_display_subscribe(socket: SocketRef, app: SState<Shared>) {
+    ensure_today(&app).await;
+    socket.join("displays");
+    let payload = { let inner = app.inner.lock().unwrap(); display_payload(&inner, now_ms()) };
+    let _ = socket.emit("display-state", &payload);
+}
+
+async fn h_vfs_proxy(app: AxState<Shared>, method: Method, uri: Uri, headers: HeaderMap, body: axum::body::Bytes) -> Response {
+    let mut path = uri.path();
+    if !app.cfg.base.is_empty() {
+        if let Some(rest) = path.strip_prefix(app.cfg.base.as_str()) { path = rest; }
+    }
+    let Some(sub) = path.strip_prefix("/display/vfs") else {
+        return (StatusCode::NOT_FOUND, "Not found").into_response();
+    };
+    if !sub.starts_with("/iTokenDisplay/") {
+        return (StatusCode::NOT_FOUND, "Not found").into_response();
+    }
+    let mut target = format!("{VFS_ORIGIN}{sub}");
+    if let Some(q) = uri.query() { target.push('?'); target.push_str(q); }
+    let rmethod = reqwest::Method::from_bytes(method.as_str().as_bytes()).unwrap_or(reqwest::Method::GET);
+    let mut req = app.http_client.request(rmethod, &target)
+        .header(reqwest::header::ACCEPT, headers.get(header::ACCEPT).and_then(|v| v.to_str().ok()).unwrap_or("*/*"))
+        .header(reqwest::header::USER_AGENT, "ukqms-display-proxy")
+        .timeout(Duration::from_secs(15));
+    if let Some(ct) = headers.get(header::CONTENT_TYPE) {
+        if let Ok(ct) = ct.to_str() { req = req.header(reqwest::header::CONTENT_TYPE, ct); }
+    }
+    if method == Method::POST { req = req.body(body.to_vec()); }
+    let resp = match req.send().await {
+        Ok(r) => r,
+        Err(e) => return (StatusCode::BAD_GATEWAY, format!("VFS display unavailable: {e}")).into_response(),
+    };
+    let status = StatusCode::from_u16(resp.status().as_u16()).unwrap_or(StatusCode::BAD_GATEWAY);
+    let ct = resp.headers().get(reqwest::header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let bytes = match resp.bytes().await {
+        Ok(b) => b,
+        Err(e) => return (StatusCode::BAD_GATEWAY, format!("VFS display read failed: {e}")).into_response(),
+    };
+    let is_text = ct.contains("text/html") || ct.contains("text/css") || ct.contains("javascript")
+        || ct.contains("application/json") || ct.contains("xml") || ct.contains("text/plain");
+    let body_bytes: Vec<u8> = if is_text {
+        let text = String::from_utf8_lossy(&bytes);
+        let prefix = format!("{}/display/vfs", app.cfg.base);
+        text.replace("/iTokenDisplay/", &format!("{prefix}/iTokenDisplay/")).into_bytes()
+    } else { bytes.to_vec() };
+    let mut res = Response::new(Body::from(body_bytes));
+    *res.status_mut() = status;
+    if let Ok(v) = HeaderValue::from_str(if ct.is_empty() { "application/octet-stream" } else { &ct }) {
+        res.headers_mut().insert(header::CONTENT_TYPE, v);
+    }
+    res.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     res
 }
 fn send_page(app: &Shared, name: &str) -> Response {
@@ -2097,6 +2187,10 @@ async fn main() {
         .route(&format!("{b}/api/reports/tickets/delete"), post(h_report_delete).layer(DefaultBodyLimit::max(1024 * 1024)))
         .route(&format!("{b}/api/reports/tickets.csv"), post(h_report_csv).layer(DefaultBodyLimit::max(2048)))
         .route(&format!("{b}/staff"), get(|s: AxState<Shared>| page(s, "staff.html")))
+        .route(&format!("{b}/display"), get(|s: AxState<Shared>| page(s, "display.html")))
+        .route(&format!("{b}/api/display-state"), get(h_display_state))
+        .route(&format!("{b}/display/vfs"), get(h_vfs_proxy).post(h_vfs_proxy))
+        .route(&format!("{b}/display/vfs/{{*path}}"), get(h_vfs_proxy).post(h_vfs_proxy))
         .route(&format!("{b}/q/{{token}}"), get(|s: AxState<Shared>, AxPath(tok): AxPath<String>| async move {
             if !is_token(&tok) { return (StatusCode::NOT_FOUND, "Not found").into_response(); }
             page(s, "index.html").await
